@@ -192,14 +192,857 @@ body {
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.ingredient-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.08) !important;
+/* ==========================================================================
+   Redesigned Scan Results Dashboard Styles (Matching Reference Design)
+   ========================================================================== */
+
+*, *::before, *::after {
+    box-sizing: border-box;
 }
 
-/* Print Stylesheet for Scan Results */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+body.dashboard-view {
+    background-color: #EDF3F8 !important;
+    min-height: 100vh;
+}
+
+@media (min-width: 992px) {
+    body.dashboard-view nav.navbar.sticky-top {
+        display: none !important;
+    }
+    body.dashboard-view footer {
+        display: none !important;
+    }
+}
+
+.dashboard-wrapper {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    background-color: #EDF3F8;
+}
+
+/* --------------------------------------------------------------------------
+   Navy Left Sidebar (Desktop >= 992px)
+   -------------------------------------------------------------------------- */
+.dashboard-sidebar {
+    width: 260px;
+    min-width: 260px;
+    max-width: 260px;
+    background-color: #0B192C;
+    color: #94A3B8;
+    padding: 1.75rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 100;
+}
+
+.dashboard-sidebar .brand-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 0.5rem 1.75rem 0.5rem;
+    color: #FFFFFF;
+    text-decoration: none;
+}
+
+.dashboard-sidebar .brand-text-white {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: -0.02em;
+}
+
+.dashboard-sidebar .nav-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.dashboard-sidebar .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.7rem 1.15rem;
+    border-radius: 9999px;
+    color: #94A3B8;
+    font-size: 0.925rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.15s ease-in-out;
+}
+
+.dashboard-sidebar .sidebar-link:hover {
+    color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.dashboard-sidebar .sidebar-link.active {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+}
+
+.dashboard-sidebar .mascot-card {
+    background: linear-gradient(145deg, #132238 0%, #0F172A 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 1.25rem 1rem;
+    text-align: center;
+    margin-top: 1.5rem;
+}
+
+.dashboard-sidebar .mascot-icon-wrapper {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 0.65rem auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+   Main Dashboard Area & Responsive Grids
+   -------------------------------------------------------------------------- */
+.dashboard-main {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    padding: 1.75rem 2rem;
+    overflow-x: hidden;
+}
+
+.dashboard-content-container {
+    max-width: 1480px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+@media (max-width: 991.98px) {
+    .dashboard-main {
+        padding: 1.25rem 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .dashboard-main {
+        padding: 0.85rem 0.65rem;
+    }
+}
+
+.dashboard-card {
+    background: #FFFFFF;
+    border: 1px solid rgba(226, 232, 240, 0.9) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04) !important;
+    transition: box-shadow 0.2s ease;
+    min-width: 0;
+    height: auto;
+}
+
+.dashboard-card:hover {
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07) !important;
+}
+
+/* Row 1: Top Overview Grid (Product Overview + Health Score) */
+.overview-top-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+    align-items: stretch;
+}
+
+@media (max-width: 991.98px) {
+    .overview-top-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Row 2: Dedicated 4-Card Child Suitability Grid */
+.child-age-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+@media (max-width: 1199.98px) {
+    .child-age-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .child-age-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Row 4: Nutrition & Warnings Balanced Grid */
+.nutr-warn-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+    align-items: start;
+}
+
+.nutr-warn-grid > * {
+    min-width: 0;
+}
+
+.nutr-warn-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .nutr-warn-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Top Row Cards: Product Overview & Health Score
+   -------------------------------------------------------------------------- */
+.product-thumb-box {
+    width: 108px;
+    height: 124px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+}
+
+.product-thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.product-title-text {
+    font-size: 1.25rem;
+    line-height: 1.35;
+    font-weight: 700;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+
+.score-gauge-container {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+}
+
+.score-gauge-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    transform: rotate(-90deg);
+}
+
+.score-gauge-bg {
+    fill: none;
+    stroke: #E2E8F0;
+    stroke-width: 8;
+}
+
+.score-gauge-fill {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.8s ease;
+}
+
+.score-gauge-number {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.05;
+    pointer-events: none;
+    padding: 0.5rem;
+}
+
+.score-gauge-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1;
+}
+
+.score-gauge-denom {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #64748B;
+    margin-top: 2px;
+    line-height: 1;
+}
+
+.health-score-layout {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+    .score-gauge-container {
+        width: 96px;
+        height: 96px;
+    }
+    .score-gauge-value {
+        font-size: 1.38rem;
+    }
+    .health-score-layout {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 0.85rem;
+    }
+}
+
+.score-unavailable-icon-box {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background-color: #F1F5F9;
+    border: 2px dashed #CBD5E1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #64748B;
+}
+
+/* --------------------------------------------------------------------------
+   Child Age Suitability ("Is This Safe for Your Child?")
+   -------------------------------------------------------------------------- */
+.age-group-pill-card {
+    border-radius: 14px;
+    padding: 1rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0.45rem;
+    min-height: 150px;
+    min-width: 0;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.age-group-pill-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+.age-status-icon-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    color: #FFFFFF;
+}
+
+.age-group-explanation-text {
+    font-size: 0.825rem;
+    line-height: 1.45;
+    color: #334155;
+    word-break: normal;
+    overflow-wrap: break-word;
+    text-align: left;
+}
+
+/* --------------------------------------------------------------------------
+   Ingredient Analysis Table (Desktop & Tablet >= 768px)
+   -------------------------------------------------------------------------- */
+.ingredient-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+}
+
+.ingredient-dashboard-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: auto;
+}
+
+.ingredient-dashboard-table th {
+    background-color: #F8FAFC !important;
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.85rem 1rem;
+    border-bottom: 2px solid #E2E8F0 !important;
+    white-space: nowrap;
+}
+
+.ingredient-dashboard-table td {
+    padding: 0.9rem 1rem;
+    vertical-align: top;
+    border-bottom: 1px solid #F1F5F9;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+
+.ingredient-dashboard-table tbody tr.ingredient-entry-item:hover {
+    background-color: #F8FAFC;
+}
+
+.ingredient-expand-panel {
+    background-color: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.ingredient-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (max-width: 991.98px) {
+    .ingredient-detail-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.ingredient-detail-box {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 0.75rem 0.85rem;
+    font-size: 0.825rem;
+    line-height: 1.45;
+    min-width: 0;
+}
+
+/* Custom Smooth Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #F8FAFC;
+    border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+}
+
+/* Mobile Stacked Ingredient Cards (< 768px) */
+.ingredient-mobile-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 1rem;
+    margin-bottom: 0.85rem;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.15s ease;
+    min-width: 0;
+}
+
+.ingredient-mobile-card:hover {
+    border-color: #16A34A;
+}
+
+/* --------------------------------------------------------------------------
+   Nutrition Facts Card
+   -------------------------------------------------------------------------- */
+.nutrition-row-item {
+    padding: 0.65rem 0;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.nutrition-row-item:last-child {
+    border-bottom: none;
+}
+
+.nutrition-progress-track {
+    height: 6px;
+    border-radius: 4px;
+    background-color: #F1F5F9;
+    overflow: hidden;
+    margin-top: 0.35rem;
+}
+
+.nutrition-progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+}
+
+/* --------------------------------------------------------------------------
+   Important Warnings Cards
+   -------------------------------------------------------------------------- */
+.warning-panel-card {
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    min-width: 0;
+}
+
+.warning-icon-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+    color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   Our Recommendation Bottom Banner
+   -------------------------------------------------------------------------- */
+.recommendation-banner-card {
+    background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 100%);
+    border-left: 6px solid #22C55E !important;
+    border-radius: 18px;
+    padding: 1.5rem 1.75rem;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+
+.tip-check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    margin-bottom: 0.5rem;
+}
+
+.user-avatar-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #2563EB;
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+/* Modal details enhancement */
+.modal-content.dashboard-modal {
+    border-radius: 20px;
+    border: none;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+}
+
+/* --------------------------------------------------------------------------
+   Better Product Alternatives & Side-by-Side Comparison
+   -------------------------------------------------------------------------- */
+.alternatives-toolbar {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+}
+
+.alternatives-bucket-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.75rem;
+}
+
+.alternative-bucket-pill {
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 12px;
+    padding: 0.65rem 0.85rem;
+    min-width: 0;
+}
+
+.alternatives-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.15rem;
+    align-items: stretch;
+}
+
+@media (max-width: 575.98px) {
+    .alternatives-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.alternative-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.85rem;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    min-width: 0;
+}
+
+.alternative-card:hover {
+    border-color: #16A34A;
+    box-shadow: 0 8px 22px rgba(22, 163, 74, 0.08);
+}
+
+.alternative-card.is-compared {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+.alternative-thumb {
+    width: 68px;
+    height: 68px;
+    border-radius: 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.alternative-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 4px;
+}
+
+.alternative-score-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.8rem;
+}
+
+.alternative-score-pill.score-good {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.alternative-score-pill.score-mid {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.alternative-score-pill.score-low {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.alternative-nutrients-mini {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.alternative-nutrient-chip {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 0.38rem 0.5rem;
+    min-width: 0;
+}
+
+.alternative-diff-list {
+    background: #F8FAFC;
+    border-left: 3px solid #16A34A;
+    border-radius: 0 10px 10px 0;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.8rem;
+}
+
+.comparison-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+.comparison-table {
+    width: 100%;
+    min-width: 640px;
+    margin-bottom: 0;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.comparison-table th,
+.comparison-table td {
+    padding: 0.75rem 0.85rem;
+    border-bottom: 1px solid #F1F5F9;
+    vertical-align: top;
+}
+
+.comparison-table thead th {
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+    font-weight: 600;
+}
+
+.cmp-cell-better {
+    background-color: #F0FDF4;
+    color: #166534;
+    font-weight: 600;
+}
+
+.cmp-cell-worse {
+    background-color: #FEF2F2;
+    color: #991B1B;
+}
+
+.cmp-cell-warning {
+    background-color: #FFFBEB;
+    color: #92400E;
+}
+
+.cmp-cell-baseline {
+    background-color: #F8FAFC;
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Multi-Image Upload Preview Gallery & Results Gallery
+   -------------------------------------------------------------------------- */
+.upload-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 0.75rem;
+}
+
+.upload-preview-card {
+    position: relative;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 0.45rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    min-width: 0;
+}
+
+.upload-preview-thumb {
+    width: 100%;
+    height: 92px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    object-fit: cover;
+    display: block;
+}
+
+.upload-remove-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15, 23, 42, 0.78);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.upload-remove-btn:hover {
+    background: #DC2626;
+}
+
+.scan-photos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.85rem;
+}
+
+.scan-photo-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.scan-photo-card img {
+    width: 100%;
+    height: 115px;
+    object-fit: contain;
+    background: #F8FAFC;
+    border-radius: 8px;
+    border: 1px solid #F1F5F9;
+}
+
+/* --------------------------------------------------------------------------
+   Print Stylesheet for Scan Results
+   -------------------------------------------------------------------------- */
 @media print {
-    nav, footer, .no-print, .btn, #ingredientSearchInput, .filter-pills, .sticky-top {
+    nav, footer, .dashboard-sidebar, .no-print, .btn, #ingredientSearchInput, .sticky-top {
         display: none !important;
     }
     body {
@@ -207,12 +1050,14 @@ body {
         color: #111827 !important;
         font-size: 11pt;
     }
-    .container {
-        max-width: 100% !important;
-        width: 100% !important;
-        padding: 0 !important;
+    .dashboard-wrapper {
+        display: block !important;
     }
-    .card {
+    .dashboard-main {
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+    .card, .dashboard-card {
         border: 1px solid #d1d5db !important;
         box-shadow: none !important;
         page-break-inside: avoid;

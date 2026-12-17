@@ -36,10 +36,17 @@
                             {{ rec.scan_date.strftime('%Y-%m-%d %H:%M') if rec.scan_date else (rec.created_at.strftime('%Y-%m-%d %H:%M') if rec.created_at else 'Recent') }}
                         </td>
                         <td>
+                            <div class="fw-semibold text-dark small mb-1">{{ rec.product_name }}</div>
                             {% if rec.image_filename %}
                             <span class="badge bg-light text-dark border font-monospace">
                                 <i class="bi bi-image me-1 text-primary"></i>{{ rec.image_filename }}
                             </span>
+                            {% set img_count = (rec.detected_sections.get('image_filenames', [])|length) %}
+                            {% if img_count > 1 %}
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fs-9 ms-1">
+                                {{ img_count }} photos
+                            </span>
+                            {% endif %}
                             {% else %}
                             <span class="badge bg-light text-secondary border">
                                 <i class="bi bi-textarea-t me-1"></i>Text-Only

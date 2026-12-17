@@ -74,6 +74,7 @@ class Config:
         str(BASE_DIR / 'app' / 'static' / 'uploads')
     )
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB max upload size
+    MAX_SCAN_IMAGES = int(os.environ.get('MAX_SCAN_IMAGES', 8))
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'bmp', 'tiff'}
     
     # Optional external OCR engine configuration

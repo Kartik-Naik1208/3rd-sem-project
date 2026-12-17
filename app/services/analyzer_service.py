@@ -150,44 +150,46 @@ def _build_raw_ingredient_assessment(item, token, is_matched, recognition_status
     if not is_matched or item is None:
         if recognition_status == 'OCR issue':
             return {
-                'purpose': 'OCR issue — unreadable text fragment',
-                'what_it_does': 'Text artifact resulting from optical character recognition error, camera blur, or package curvature.',
-                'plain_explanation': f"'{token}' appears to be a distorted or illegible character fragment rather than a valid ingredient.",
-                'simple_explanation': 'The scanner captured irregular symbols or unclear characters that could not be recognized as a known ingredient.',
-                'known_safety_concerns': 'Unreadable scan fragment. Please inspect physical package label.',
-                'child_concerns': 'Unreadable scan artifact; check physical packaging.',
-                'regular_consumption_note': 'Unreadable text artifact from camera or scan.',
-                'age_considerations': 'N/A',
+                'purpose': 'Unreadable OCR text fragment',
+                'what_it_does': 'This scan fragment could not be reliably read from the packaging image.',
+                'plain_explanation': 'The scanned text could not be recognized as a valid ingredient. Please upload a clearer photo of the ingredient list.',
+                'simple_explanation': 'The scanner captured distorted characters whose identity could not be verified.',
+                'known_safety_concerns': 'Unverified scan fragment. Safety cannot be evaluated without readable ingredient text.',
+                'child_concerns': 'Insufficient information. Verify the physical packaging before serving to children.',
+                'regular_consumption_note': 'Cannot be assessed without readable ingredient data.',
+                'age_considerations': 'Insufficient information',
                 'child_assessment': 'Not enough information',
                 'simple_status': 'OCR issue',
                 'simple_badge': 'secondary',
                 'allergen_info': 'Unverified',
-                'sources': ['OCR verification required'],
+                'sources': ['Label verification required'],
                 'is_unrecognized': True,
-                'display_name': token or 'OCR Fragment',
+                'display_name': 'Unrecognized ingredient',
+                'raw_token': token or '',
                 'ingredient_type': 'unverified',
-                'common_uses': 'N/A',
+                'common_uses': 'Unverified',
                 'percentage': percentage,
             }
         else:
             return {
-                'purpose': 'Uncategorized / Unverified ingredient',
-                'what_it_does': 'This ingredient or substance was not matched to our verified food and additive registers.',
-                'plain_explanation': f"'{token}' is not yet indexed in our verified food and additive catalog.",
-                'simple_explanation': f"'{token}' was not matched to standard food or additive registers. Its purity, concentration, and safety profile cannot be confirmed.",
-                'known_safety_concerns': 'Insufficient data available; concentration, purity, and toxicology are unverified in local catalog.',
-                'child_concerns': 'Unknown. Cannot be confirmed safe for children without complete ingredient verification.',
-                'regular_consumption_note': 'Unverified substance — never assumed to be safe for regular consumption.',
+                'purpose': 'Unrecognized ingredient — identity unverified',
+                'what_it_does': 'Its identity and functional role in this product could not be verified against our food database.',
+                'plain_explanation': 'Unrecognized ingredient. Its identity could not be verified from standard food and additive registers; please check the physical packaging.',
+                'simple_explanation': 'Unrecognized ingredient whose identity, purity, and safety profile could not be verified.',
+                'known_safety_concerns': 'Safety could not be evaluated because this ingredient was not found in verified food registers.',
+                'child_concerns': 'Insufficient information. Please verify this ingredient on the physical package before serving to children.',
+                'regular_consumption_note': 'Cannot confirm suitability for regular consumption without verifying this ingredient.',
                 'age_considerations': 'Unknown / Insufficient information',
                 'child_assessment': 'Insufficient information',
                 'simple_status': 'Insufficient information',
                 'simple_badge': 'secondary',
-                'allergen_info': 'Unverified',
-                'sources': ['Regulatory catalog check required'],
+                'allergen_info': 'Unverified — check packaging for allergens',
+                'sources': ['Manual label verification required'],
                 'is_unrecognized': True,
-                'display_name': token or 'Unverified Ingredient',
+                'display_name': 'Unrecognized ingredient',
+                'raw_token': token or '',
                 'ingredient_type': 'unverified',
-                'common_uses': 'Unverified in database',
+                'common_uses': 'Unverified',
                 'percentage': percentage,
             }
 
@@ -418,37 +420,49 @@ def enrich_ingredient_details(res, item, token, is_matched, recognition_status='
     if not is_matched or item is None:
         if recognition_status == 'OCR issue':
             res['short_description'] = (
-                f"Distorted character fragment (\"{token}\") from optical recognition or package curve. "
-                "Inspect physical packaging to verify the ingredient."
+                "This text fragment could not be reliably read from the label image. "
+                "Upload a clearer photo or inspect the physical packaging to confirm the ingredient."
             )
             res['safety_status'] = 'Insufficient information'
             res['safety_status_badge'] = 'secondary'
-            res['safety_short_explanation'] = 'Illegible character fragment; safety cannot be evaluated without clear label text.'
+            res['safety_short_explanation'] = 'Unreadable text fragment; safety cannot be evaluated without clear label text.'
             res['children_suitability_status'] = 'Insufficient information to provide age-specific guidance'
             res['children_suitability_badge'] = 'secondary'
-            res['children_guidance'] = 'Unreadable scan fragment. Please check physical product packaging.'
+            res['children_guidance'] = 'Unreadable scan fragment. Please check the physical packaging.'
             res['age_guidance_text'] = 'No specific minimum age established from the available information.'
             res['age_brackets'] = []
             res['choking_hazard'] = False
             res['choking_hazard_note'] = ''
             res['allergen_warning'] = ''
+            res['what_it_is'] = 'Unreadable OCR text fragment whose identity could not be verified.'
+            res['why_used'] = 'Information unavailable.'
+            res['potential_benefits'] = 'Information unavailable.'
+            res['possible_concerns'] = 'Unreadable scan text; safety cannot be evaluated.'
+            res['safety_status_simple'] = 'Insufficient information'
+            res['child_can_consume'] = 'Insufficient information'
             return res
         else:
             res['short_description'] = (
-                f"An ingredient or substance (\"{token}\") that is not yet matched to our verified food registers. "
-                "Its purity, concentration, and food safety profile cannot be confirmed from the local database."
+                "Unrecognized ingredient. Its identity, purity, and safety profile could not be verified "
+                "against our food and additive database. Please inspect the physical packaging."
             )
             res['safety_status'] = 'Insufficient information'
             res['safety_status_badge'] = 'secondary'
-            res['safety_short_explanation'] = 'This substance could not be verified in official food registers. Its safety cannot be evaluated from available information.'
+            res['safety_short_explanation'] = 'This ingredient could not be verified in our database, so its safety cannot be evaluated from available information.'
             res['children_suitability_status'] = 'Insufficient information to provide age-specific guidance'
             res['children_suitability_badge'] = 'secondary'
-            res['children_guidance'] = 'Unknown substance; cannot be confirmed safe for children without complete ingredient verification.'
-            res['age_guidance_text'] = 'No specific minimum age established from the available information.'
+            res['children_guidance'] = 'Unrecognized ingredient; cannot be confirmed safe for children without verifying its identity on the physical label.'
+            res['age_guidance_text'] = 'No specific minimum age established without ingredient verification.'
             res['age_brackets'] = []
             res['choking_hazard'] = False
             res['choking_hazard_note'] = ''
             res['allergen_warning'] = ''
+            res['what_it_is'] = 'Unrecognized ingredient whose identity could not be verified.'
+            res['why_used'] = 'Information unavailable because the ingredient could not be verified.'
+            res['potential_benefits'] = 'Information unavailable without verified ingredient identity.'
+            res['possible_concerns'] = 'Identity, concentration, allergens, and potential health effects could not be confirmed.'
+            res['safety_status_simple'] = 'Insufficient information'
+            res['child_can_consume'] = 'Insufficient information'
             return res
 
     name_lower = (item.get('name') or '').lower()
@@ -704,6 +718,50 @@ def enrich_ingredient_details(res, item, token, is_matched, recognition_status='
     res['choking_hazard'] = choking_hazard
     res['choking_hazard_note'] = choking_hazard_note
     res['allergen_warning'] = allergen_warning
+
+    # Granular fields for redesigned scan results page (Sections 3 & 4)
+    res['what_it_is'] = item.get('what_is_it') or res.get('plain_explanation') or res.get('short_description')
+    res['why_used'] = item.get('why_used') or res.get('purpose') or res.get('what_it_does')
+
+    # Potential Benefits
+    if itype == 'food':
+        res['potential_benefits'] = (
+            item.get('potential_benefits') or
+            'Provides essential dietary energy, wholesome macronutrients, and natural flavor in balanced meals.'
+        )
+    elif category in ('Vitamin', 'Mineral') or 'vitamin' in name_lower or 'mineral' in name_lower:
+        res['potential_benefits'] = 'Supplies vital micronutrients essential for cellular repair, immune health, and growth.'
+    elif category == 'Preservative':
+        res['potential_benefits'] = 'Prevents microbial deterioration and mold proliferation to preserve product freshness.'
+    elif category in ('Emulsifier', 'Stabilizer', 'Thickener'):
+        res['potential_benefits'] = 'Maintains uniform texture, stops oil separation, and ensures smooth consistency.'
+    else:
+        res['potential_benefits'] = 'Enhances functional texture, product consistency, and sensory appeal.'
+
+    # Possible Concerns
+    if is_honey:
+        res['possible_concerns'] = 'Carries Clostridium botulinum spores; strictly hazardous for infants under 12 months.'
+    elif is_caffeine:
+        res['possible_concerns'] = 'Central nervous system stimulant; can cause rapid pulse, agitation, and sleep disruption in children.'
+    elif is_nut:
+        res['possible_concerns'] = 'Recognized major allergen; whole nuts present an acute pediatric choking hazard under 5 years.'
+    elif is_sugar:
+        res['possible_concerns'] = 'High intake promotes tooth decay, rapid blood glucose fluctuations, and metabolic load.'
+    elif is_salt:
+        res['possible_concerns'] = 'Excess sodium strains developing kidneys and elevates long-term blood pressure.'
+    elif is_dye:
+        res['possible_concerns'] = 'Documented hyperactivity and behavioral issues in sensitive children; purely cosmetic additive.'
+    elif is_sweetener:
+        res['possible_concerns'] = 'Intense artificial sweetener; routine pediatric intake is discouraged by WHO 2023 guidelines.'
+    elif allergen_tag:
+        res['possible_concerns'] = f"Common allergen ({allergen_tag.capitalize()}); can provoke immune reactions in sensitized consumers."
+    elif safety_level in ('Caution', 'Avoid', 'Harmful'):
+        res['possible_concerns'] = health or 'Use caution; consult medical advice if sensitive to this additive.'
+    else:
+        res['possible_concerns'] = 'No significant health concerns identified when consumed in standard dietary amounts.'
+
+    res['safety_status_simple'] = 'Safe' if safety_badge in ('success', 'primary') else ('Caution' if safety_badge == 'warning' else ('Avoid' if safety_badge == 'danger' else 'Insufficient information'))
+    res['child_can_consume'] = 'Yes' if child_badge == 'success' else ('Caution' if child_badge == 'warning' else 'No')
 
     return res
 
@@ -1041,6 +1099,356 @@ def generate_product_age_breakdown(detected_list, raw_text="", is_cosmetic=False
     return [u6m, m6_12, y1_2, y2_5, y5_12, teen]
 
 
+def generate_child_age_groups_4(detected_list, raw_text="", is_cosmetic=False):
+    """
+    Generate 4 prominent pediatric age groups (Requirement 3):
+    - 0–2 years
+    - 3–6 years
+    - 7–12 years
+    - 13+ years
+    Returns a list of 4 dicts with status ('Suitable', 'Caution', 'Not Recommended', 'Insufficient Information'),
+    badge_class, icon, and evidence-based medical/nutritional rationale.
+    """
+    recognized_items = [
+        i for i in (detected_list or [])
+        if not i.get('is_unrecognized') and i.get('recognition_status') not in ('Unidentified', 'OCR issue')
+    ]
+    unverified_items = [
+        i for i in (detected_list or [])
+        if i.get('is_unrecognized') or i.get('recognition_status') in ('Unidentified', 'OCR issue')
+    ]
+
+    if not detected_list or not recognized_items:
+        return [
+            {
+                'age_group': '0–2 Years',
+                'status': 'Insufficient Information',
+                'badge_class': 'secondary',
+                'icon': 'bi-question-circle-fill',
+                'why': 'Missing verified ingredient and nutrition data. Do not offer to infants without checking the physical label.'
+            },
+            {
+                'age_group': '3–6 Years',
+                'status': 'Insufficient Information',
+                'badge_class': 'secondary',
+                'icon': 'bi-question-circle-fill',
+                'why': 'Verified ingredient list is unavailable to check choking, sugar, or additive safety.'
+            },
+            {
+                'age_group': '7–12 Years',
+                'status': 'Insufficient Information',
+                'badge_class': 'secondary',
+                'icon': 'bi-question-circle-fill',
+                'why': 'Missing verified ingredients and nutrition values. Inspect physical product packaging.'
+            },
+            {
+                'age_group': '13+ Years',
+                'status': 'Insufficient Information',
+                'badge_class': 'secondary',
+                'icon': 'bi-question-circle-fill',
+                'why': 'Insufficient verified data to assess overall nutritional suitability for teens and adults.'
+            }
+        ]
+
+    if is_cosmetic:
+        return [
+            {
+                'age_group': '0–2 Years',
+                'status': 'Not Recommended',
+                'badge_class': 'danger',
+                'icon': 'bi-x-circle-fill',
+                'why': 'Topical cosmetic product. Strictly for external use; keep out of reach of infants.'
+            },
+            {
+                'age_group': '3–6 Years',
+                'status': 'Not Recommended',
+                'badge_class': 'danger',
+                'icon': 'bi-x-circle-fill',
+                'why': 'External personal care product. Not for oral ingestion.'
+            },
+            {
+                'age_group': '7–12 Years',
+                'status': 'Not Recommended',
+                'badge_class': 'danger',
+                'icon': 'bi-x-circle-fill',
+                'why': 'External product. Use only as topically directed on packaging.'
+            },
+            {
+                'age_group': '13+ Years',
+                'status': 'Not Recommended',
+                'badge_class': 'danger',
+                'icon': 'bi-x-circle-fill',
+                'why': 'External cosmetic formulation. Check ingredients for skin sensitivities.'
+            }
+        ]
+
+    has_honey = False
+    has_nuts = False
+    has_caffeine = False
+    has_curing = False
+    has_sugar = False
+    has_sweeteners = False
+    has_dyes = False
+    has_harmful = False
+    allergens = set()
+
+    for ing in recognized_items:
+        name_l = (ing.get('matched_name') or ing.get('name') or '').lower()
+        cat = (ing.get('category') or '').lower()
+        safety = (ing.get('safety_level') or ing.get('safety_rating') or 'Safe')
+        if safety == 'Harmful' or ing.get('banned_status'):
+            has_harmful = True
+        if 'honey' in name_l:
+            has_honey = True
+        if any(n in name_l for n in ['peanut', 'groundnut', 'cashew', 'almond', 'walnut', 'pistachio', 'hazelnut', 'pecan']) or ing.get('choking_hazard'):
+            has_nuts = True
+        if any(c in name_l for c in ['caffeine', 'coffee extract', 'guarana', 'taurine']):
+            has_caffeine = True
+        if any(cs in name_l for cs in CURING_SALTS):
+            has_curing = True
+        if any(s in name_l for s in ['sugar', 'sucrose', 'glucose syrup', 'corn syrup', 'dextrose', 'invert sugar', 'maltodextrin']):
+            has_sugar = True
+        if any(sw in name_l for sw in INTENSE_SWEETENERS) or 'sweetener' in cat:
+            has_sweeteners = True
+        if any(dye in name_l for dye in SOUTHAMPTON_DYES) or 'colour' in cat or 'color' in cat:
+            has_dyes = True
+        tag = ing.get('allergen_tag') or ing.get('allergen_type')
+        if tag:
+            allergens.add(tag)
+
+    has_unverified_gap = len(unverified_items) > 0
+    unverified_why_suffix = (
+        f" Note: {len(unverified_items)} ingredient(s) could not be verified from the label."
+        if has_unverified_gap else ""
+    )
+
+    # 1. 0–2 Years
+    if has_honey:
+        g0_2 = {
+            'age_group': '0–2 Years',
+            'status': 'Not Recommended',
+            'badge_class': 'danger',
+            'icon': 'bi-x-circle-fill',
+            'why': 'Contains honey; risk of infant botulism under 12 months (AAP, CDC, WHO).'
+        }
+    elif has_harmful:
+        g0_2 = {
+            'age_group': '0–2 Years',
+            'status': 'Not Recommended',
+            'badge_class': 'danger',
+            'icon': 'bi-x-circle-fill',
+            'why': 'Contains restricted or harmful additives unsafe for infants and toddlers.'
+        }
+    elif has_nuts:
+        g0_2 = {
+            'age_group': '0–2 Years',
+            'status': 'Not Recommended',
+            'badge_class': 'danger',
+            'icon': 'bi-x-circle-fill',
+            'why': 'Whole nuts pose a choking hazard under 5 years (AAP, NHS); only smooth pastes are advised.'
+        }
+    elif has_curing or has_caffeine:
+        g0_2 = {
+            'age_group': '0–2 Years',
+            'status': 'Not Recommended',
+            'badge_class': 'danger',
+            'icon': 'bi-x-circle-fill',
+            'why': 'Contains stimulants or curing nitrites unsuitable for infants and toddlers.'
+        }
+    elif has_sugar or has_sweeteners:
+        g0_2 = {
+            'age_group': '0–2 Years',
+            'status': 'Not Recommended',
+            'badge_class': 'danger',
+            'icon': 'bi-x-circle-fill',
+            'why': 'AAP and WHO recommend avoiding added sugars and artificial sweeteners under 2 years.'
+        }
+    elif has_dyes:
+        g0_2 = {
+            'age_group': '0–2 Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': 'Contains synthetic food dyes; minimize exposure in early childhood (EFSA).'
+        }
+    elif has_unverified_gap:
+        g0_2 = {
+            'age_group': '0–2 Years',
+            'status': 'Insufficient Information',
+            'badge_class': 'secondary',
+            'icon': 'bi-question-circle-fill',
+            'why': f'Cannot confirm infant safety because {len(unverified_items)} ingredient(s) were not verified on the label.'
+        }
+    elif allergens:
+        g0_2 = {
+            'age_group': '0–2 Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': f"Contains common allergens ({', '.join(sorted(allergens))}). Introduce carefully and watch for reactions."
+        }
+    else:
+        g0_2 = {
+            'age_group': '0–2 Years',
+            'status': 'Suitable',
+            'badge_class': 'success',
+            'icon': 'bi-check-circle-fill',
+            'why': 'Verified ingredients are wholesome staple foods; ensure age-appropriate soft texture.'
+        }
+
+    # 2. 3–6 Years
+    if has_caffeine or has_harmful:
+        g3_6 = {
+            'age_group': '3–6 Years',
+            'status': 'Not Recommended',
+            'badge_class': 'danger',
+            'icon': 'bi-x-circle-fill',
+            'why': 'Contains caffeine or high-risk additives best avoided for preschool children (AAP).'
+        }
+    elif has_nuts:
+        g3_6 = {
+            'age_group': '3–6 Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': 'Choking risk from whole nuts under age 5 (AAP, NHS); supervise closely or choose smooth spreads.'
+        }
+    elif has_dyes:
+        g3_6 = {
+            'age_group': '3–6 Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': 'Contains synthetic azo dyes linked to attention sensitivity in children (EFSA).'
+        }
+    elif has_sugar or has_sweeteners:
+        g3_6 = {
+            'age_group': '3–6 Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': 'Contains added sugar or sweeteners; limit portion sizes to protect dental health (WHO).' + unverified_why_suffix
+        }
+    elif has_unverified_gap:
+        g3_6 = {
+            'age_group': '3–6 Years',
+            'status': 'Insufficient Information',
+            'badge_class': 'secondary',
+            'icon': 'bi-question-circle-fill',
+            'why': f'Complete safety could not be confirmed because {len(unverified_items)} ingredient(s) remain unverified.'
+        }
+    elif allergens:
+        g3_6 = {
+            'age_group': '3–6 Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': f"Check declared allergens ({', '.join(sorted(allergens))}) before serving."
+        }
+    else:
+        g3_6 = {
+            'age_group': '3–6 Years',
+            'status': 'Suitable',
+            'badge_class': 'success',
+            'icon': 'bi-check-circle-fill',
+            'why': 'Verified wholesome ingredients suitable for preschool diets in normal servings.'
+        }
+
+    # 3. 7–12 Years
+    if has_caffeine or has_harmful:
+        g7_12 = {
+            'age_group': '7–12 Years',
+            'status': 'Not Recommended',
+            'badge_class': 'danger',
+            'icon': 'bi-x-circle-fill',
+            'why': 'Contains caffeine or restricted additives not advised for pre-teens (AAP).'
+        }
+    elif has_dyes:
+        g7_12 = {
+            'age_group': '7–12 Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': 'Synthetic dyes may affect attention in sensitive school-age children (EFSA).'
+        }
+    elif has_sugar or has_sweeteners:
+        g7_12 = {
+            'age_group': '7–12 Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': 'Contains added sugars or sweeteners; enjoy occasionally as part of a balanced diet.' + unverified_why_suffix
+        }
+    elif has_unverified_gap:
+        g7_12 = {
+            'age_group': '7–12 Years',
+            'status': 'Insufficient Information',
+            'badge_class': 'secondary',
+            'icon': 'bi-question-circle-fill',
+            'why': f'Cannot confirm suitability because {len(unverified_items)} ingredient(s) could not be verified.'
+        }
+    elif allergens:
+        g7_12 = {
+            'age_group': '7–12 Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': f"Check allergy disclosures ({', '.join(sorted(allergens))}) for sensitive children."
+        }
+    else:
+        g7_12 = {
+            'age_group': '7–12 Years',
+            'status': 'Suitable',
+            'badge_class': 'success',
+            'icon': 'bi-check-circle-fill',
+            'why': 'Verified ingredients are appropriate for active school-age children.'
+        }
+
+    # 4. 13+ Years
+    if has_harmful:
+        g13_plus = {
+            'age_group': '13+ Years',
+            'status': 'Not Recommended',
+            'badge_class': 'danger',
+            'icon': 'bi-x-circle-fill',
+            'why': 'Contains restricted or harmful additives flagged for safety concerns.'
+        }
+    elif has_caffeine:
+        g13_plus = {
+            'age_group': '13+ Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': 'Monitor total daily caffeine intake from all beverages and snacks.'
+        }
+    elif has_unverified_gap:
+        g13_plus = {
+            'age_group': '13+ Years',
+            'status': 'Insufficient Information',
+            'badge_class': 'secondary',
+            'icon': 'bi-question-circle-fill',
+            'why': f'Verify the {len(unverified_items)} unverified label item(s) on packaging before routine use.'
+        }
+    elif allergens:
+        g13_plus = {
+            'age_group': '13+ Years',
+            'status': 'Caution',
+            'badge_class': 'warning',
+            'icon': 'bi-exclamation-triangle-fill',
+            'why': f"Suitable for most teens and adults; verify declared allergens ({', '.join(sorted(allergens))})."
+        }
+    else:
+        g13_plus = {
+            'age_group': '13+ Years',
+            'status': 'Suitable',
+            'badge_class': 'success',
+            'icon': 'bi-check-circle-fill',
+            'why': 'Appropriate for regular inclusion in a balanced teen and adult diet.'
+        }
+
+    return [g0_2, g3_6, g7_12, g13_plus]
+
+
 def evaluate_child_suitability(detected_list, raw_text=""):
     """Evaluate overall child suitability for the scanned product based on verified ingredient evidence."""
     if not detected_list:
@@ -1054,13 +1462,15 @@ def evaluate_child_suitability(detected_list, raw_text=""):
             'is_cosmetic': False,
             'disclaimer': 'Disclaimer: IngredientIQ provides informational guidance compiled from public scientific sources (EFSA, FDA, WHO, AAP). It does not substitute for professional pediatric or medical advice.',
             'age_breakdown': generate_product_age_breakdown([], raw_text),
+            'child_age_groups_4': generate_child_age_groups_4([], raw_text, is_cosmetic=False),
         }
 
     lower_text = (raw_text or '').lower()
     is_cosmetic = any(term in lower_text for term in ['shampoo', 'lotion', 'body wash', 'conditioner', 'apply to skin', 'for external use only', 'eau de parfum', 'cosmetic'])
     if not is_cosmetic:
         for ing in detected_list:
-            if ing.get('category') == 'Cosmetic' or any(c in ing.get('matched_name', '').lower() for c in COSMETIC_INDICATORS):
+            cand_name = (ing.get('raw_token') or ing.get('matched_name') or '').lower()
+            if ing.get('category') == 'Cosmetic' or any(c in cand_name for c in COSMETIC_INDICATORS):
                 is_cosmetic = True
                 break
 
@@ -1075,6 +1485,7 @@ def evaluate_child_suitability(detected_list, raw_text=""):
             'is_cosmetic': True,
             'disclaimer': 'Disclaimer: IngredientIQ provides informational guidance compiled from public scientific sources (EFSA, FDA, WHO, AAP). It does not substitute for professional pediatric or medical advice.',
             'age_breakdown': generate_product_age_breakdown(detected_list, raw_text, is_cosmetic=True),
+            'child_age_groups_4': generate_child_age_groups_4(detected_list, raw_text, is_cosmetic=True),
         }
 
     concerns = []
@@ -1146,6 +1557,7 @@ def evaluate_child_suitability(detected_list, raw_text=""):
         'is_cosmetic': False,
         'disclaimer': 'Disclaimer: IngredientIQ provides informational guidance compiled from public scientific sources (EFSA, FDA, WHO, AAP). It does not substitute for professional pediatric or medical advice.',
         'age_breakdown': generate_product_age_breakdown(detected_list, raw_text, is_cosmetic=False),
+        'child_age_groups_4': generate_child_age_groups_4(detected_list, raw_text, is_cosmetic=False),
     }
 
 
@@ -1167,7 +1579,8 @@ def evaluate_regular_consumption(detected_list, raw_text=""):
     is_cosmetic = any(term in lower_text for term in ['shampoo', 'lotion', 'body wash', 'conditioner', 'apply to skin', 'for external use only', 'cosmetic'])
     if not is_cosmetic:
         for ing in detected_list:
-            if ing.get('category') == 'Cosmetic' or any(c in ing.get('matched_name', '').lower() for c in COSMETIC_INDICATORS):
+            cand_name = (ing.get('raw_token') or ing.get('matched_name') or '').lower()
+            if ing.get('category') == 'Cosmetic' or any(c in cand_name for c in COSMETIC_INDICATORS):
                 is_cosmetic = True
                 break
 
@@ -1614,8 +2027,82 @@ def extract_percentage(token):
     return token, None
 
 
+def lookup_external_ingredient(token, analyzer=None):
+    """Safely query Open Food Facts & USDA FoodData Central with caching, rate limiting, and DB persistence."""
+    if not token or len(token.strip()) < 3:
+        return None
+    try:
+        from app.services.ingredient_resolution_service import (
+            MultiSourceExternalLookup,
+            persist_verified_external_ingredient,
+        )
+        ext_data = MultiSourceExternalLookup().lookup(token)
+        if ext_data:
+            return persist_verified_external_ingredient(ext_data, token, analyzer=analyzer)
+    except Exception:
+        pass
+    return None
+
+
+NUTRITION_OCR_NOISE = {
+    'enegs', 'enrgy', 'enerqy', 'energyi', 'conttrion', 'nutriton', 'nutrilon',
+    'proten', 'carbohy', 'calores', 'sodum', 'rda', 'dv', 'kcal', 'kj',
+    'saturated fat', 'trans fat', 'total fat', 'total sugars', 'added sugars',
+    'dietary fibre', 'dietary fiber', 'nutritional information', 'nutrition facts',
+    'typical values', 'per serving', 'per 100g', 'per 100ml', 'servings per pack',
+}
+
+KNOWN_SHORT_FOOD_WORDS = {
+    'oat', 'oats', 'soy', 'egg', 'eggs', 'milk', 'salt', 'corn', 'rice', 'malt',
+    'tea', 'oil', 'fat', 'pea', 'peas', 'rye', 'gum', 'ham', 'msg', 'nut', 'nuts',
+    'ghee', 'curd', 'whey', 'date', 'figs', 'lime', 'mint', 'dill', 'sage', 'bran',
+    'beet', 'chia', 'flax', 'hemp', 'kelp', 'tofu', 'yeast', 'water', 'sugar',
+    'honey', 'cocoa', 'wheat', 'spelt', 'yeast', 'flour', 'starch', 'pectin'
+}
+
+
+def is_nutrition_or_metadata_token(token):
+    """Identify nutrition table entries, RDA percentages, manufacturing text, barcodes, and slogans."""
+    if not token:
+        return True
+    t = token.strip()
+    tl = t.lower()
+
+    if tl in NUTRITION_OCR_NOISE:
+        return True
+
+    # Explicit unreadable OCR placeholder sentence
+    if tl.startswith('no readable ingredient text could be detected'):
+        return True
+
+    # Nutrition table headers, RDA / DV markers, serving quantities
+    nutrition_patterns = [
+        r'\b(?:rda|gda|daily\s*value|nutritional\s+info(?:rmation)?|nutrition\s+facts|typical\s+values)\b',
+        r'\b(?:energy|calories|protein|carbohydrates?|total\s+fat|saturated\s+fat|trans\s+fat|cholesterol|dietary\s+fib(?:re|er)|total\s+sugars?|added\s+sugars?|sodium)\b\s*[:\-]?\s*[\d\.]+',
+        r'^[\d\.]+\s*(?:kcal|kj|mg|mcg|ug|g)\b',
+        r'\bper\s*(?:100\s*[gml]+|serving|pack|portion)\b',
+        r'\b(?:servings?\s+per|serving\s+size|portion\s+size)\b',
+        r'^(?:batch|lot|mfg|mfd|pkd|exp|bb)\s*(?:no|dt|date)?\b',
+        r'\b(?:best\s+before|use\s+by|date\s+of\s+mfg|manufactured\s+by|marketed\s+by|packed\s+by|imported\s+by|customer\s+care|consumer\s+care)\b',
+        r'\b(?:net\s*(?:wt|weight|qty|quantity|vol)|gross\s*wt|mrp|rs\.?|inr|lic\.?\s*no|fssai)\b',
+        r'\b(?:store\s+in|keep\s+(?:in|refrigerated|away)|refrigerate\s+after)\b',
+        r'(?:www\.|https?://|\.com\b|\.in\b|@gmail|toll\s*free)',
+        r'^\d{6,14}$',  # EAN / UPC barcode digits
+    ]
+    if any(re.search(p, tl, re.IGNORECASE) for p in nutrition_patterns):
+        return True
+
+    # Mixed letter-digit-% glitch from garbled nutrition tables e.g. "energyi29%", "15 RDA"
+    if re.search(r'[a-zA-Z]+\d+[a-zA-Z%]+', t) and not re.search(r'\b(?:e|ins)[-\s]*\d{3,4}[a-zA-Z]?\b', tl):
+        return True
+    if re.search(r'\b\d+\s*%\s*$', t) and not re.search(r'\b[a-zA-Z]{4,}\b', re.sub(r'\d+\s*%', '', t)):
+        return True
+
+    return False
+
+
 def is_ocr_artifact(token):
-    """Check if token is nonsensical OCR garbage or broken characters."""
+    """Check if token is nonsensical OCR garbage, repeated characters, or broken fragments."""
     t = token.strip()
     if len(t) <= 1:
         return True
@@ -1624,15 +2111,33 @@ def is_ocr_artifact(token):
         return False
     if t.isdigit() or re.match(r'^\d+%$', t):
         return False
+    tl = t.lower()
+    if tl in NUTRITION_OCR_NOISE:
+        return True
+    # Garbled mixed digit+letter tokens like "energyi29%" or "p4te9"
+    if re.search(r'[a-zA-Z]+\d+[a-zA-Z%]+', t):
+        return True
+    # Check for 3+ consecutive identical letters (e.g. 'eee' in 'ee a pate ing')
+    if re.search(r'([a-zA-Z])\1{2,}', t):
+        return True
     alpha = sum(c.isalpha() for c in t)
     total = len(t)
-    if total > 0 and (alpha / total) < 0.4:
+    if total > 0 and (alpha / total) < 0.45:
         return True
     if re.search(r'[^a-zA-Z0-9\s]{3,}', t):
         return True
-    words = [w for w in re.split(r'\s+', t) if w.isalpha()]
+    words = re.findall(r'[a-zA-Z]+', t)
+    if not words:
+        return True
     for w in words:
-        if len(w) >= 4 and not any(v in w.lower() for v in 'aeiouy'):
+        wl = w.lower()
+        if len(wl) >= 4 and not any(v in wl for v in 'aeiouy'):
+            return True
+    # Multi-word nonsense chains like "ee a pate ing" (many 1-3 char broken fragments, none standard culinary words)
+    if len(words) >= 3:
+        short_words = sum(1 for w in words if len(w) <= 3 and w.lower() not in KNOWN_SHORT_FOOD_WORDS)
+        has_known_food = any(w.lower() in KNOWN_SHORT_FOOD_WORDS for w in words)
+        if short_words / len(words) >= 0.5 and not has_known_food:
             return True
     if re.match(r'^(x#|#|\$|@|\*|&|_)', t):
         return True
@@ -1671,22 +2176,48 @@ def split_ingredient_tokens(text):
 
 
 def filter_label_noise(tokens):
-    """Filters out headers, product titles, serving instructions, and marketing slogans."""
+    """Filters out headers, nutrition rows, manufacturing metadata, barcodes, and marketing slogans."""
     clean_list = []
-    noise_patterns = [
-        r'^(batch\s*no|lot\s*no|mfg\s*date|exp\s*date|use\s*by|best\s*before)',
-        r'^(net\s*wt|net\s*quantity|gross\s*wt|mrp|rs\.?|lic\s*no|fssai)',
-        r'^(serving\s*size|servings\s*per|store\s*in\s*a\s*cool|keep\s*refrigerated)',
-        r'^(manufactured\s*by|marketed\s*by|packed\s*by|customer\s*care)',
-    ]
     for t in tokens:
         t_clean = t.strip()
         if not t_clean or len(t_clean) < 2:
             continue
-        if any(re.search(p, t_clean, re.IGNORECASE) for p in noise_patterns):
+        if is_nutrition_or_metadata_token(t_clean):
             continue
         clean_list.append(t_clean)
     return clean_list
+
+
+def extract_ingredient_region(raw_text):
+    """Isolate the dedicated Ingredients/Composition section when full packaging text is provided.
+
+    Preserves 'Contains' / 'May contain' allergen lines while excluding Nutrition Facts,
+    manufacturing addresses, storage text, barcodes, and marketing copy.
+    """
+    if not raw_text:
+        return ""
+    text = str(raw_text)
+    if text.strip().lower().startswith("no readable ingredient text could be detected"):
+        return ""
+
+    # Look for an explicit Ingredients / Composition section header
+    m = re.search(
+        r'(?:ingredients\s*(?:list)?|composition|made\s+(?:with|from))\s*[:\-]\s*(.+?)(?=\n\s*(?:nutrition(?:al)?\s*(?:facts|information|values?)|typical\s+values|allerg(?:y|en)\s*(?:advice|info)|best\s+before|use\s+by|mfg\b|batch\s+no|net\s*(?:wt|weight|qty)|storage|keep\s+in\s+a|manufactured\s+by|marketed\s+by|packed\s+by|customer\s+care|mrp\b|lic\.?\s*no)|$)',
+        text,
+        flags=re.IGNORECASE | re.DOTALL
+    )
+    if m:
+        region = m.group(1).strip()
+        # Strip inline nutrition/mfg suffix if on same line
+        region = re.split(
+            r'\b(?:nutrition(?:al)?\s*(?:facts|information|values?)|typical\s+values\s+per|servings?\s+per\s+pack|manufactured\s+by|marketed\s+by|best\s+before|batch\s*no|net\s*(?:wt|weight|qty)|fssai\s*lic)\b',
+            region,
+            maxsplit=1,
+            flags=re.IGNORECASE
+        )[0].strip(' .,:;-')
+        return region
+
+    return text
 
 
 def clean_text(raw_text):
@@ -1709,7 +2240,7 @@ def clean_text(raw_text):
 
     # Remove common ingredient label prefixes (case-insensitive)
     cleaned = re.sub(
-        r'^\s*(ingredients|contains|may contain)\s*[:\-]\s*',
+        r'^\s*(ingredients\s*(?:list)?|composition|contains|may contain)\s*[:\-]\s*',
         '',
         cleaned,
         flags=re.IGNORECASE,
@@ -1719,6 +2250,531 @@ def clean_text(raw_text):
     cleaned = re.sub(r'\s+', ' ', cleaned)
 
     return cleaned.strip()
+
+
+def extract_nutrition_facts(raw_text):
+    """Extract structured nutrition facts from packaging text per 100g/100ml and per serving.
+
+    Extracts all 11 standard fields when supported by valid units and non-percentage/RDA guards:
+      - Calories / Energy, Protein, Carbohydrates, Total sugars, Added sugars,
+        Total fat, Saturated fat, Trans fat, Dietary fibre, Sodium, Salt.
+    Never invents missing values or confuses % RDA / serving sizes with quantities.
+    """
+    unavailable_payload = {
+        'is_available': False,
+        'present_count': 0,
+        'basis': 'per 100g',
+        'has_per_serving': False,
+        'serving_size': 'Not specified',
+        'unavailable_message': 'Nutrition information unavailable',
+        'unavailable_reason': 'Nutrition table could not be reliably extracted or verified from this label.',
+        'items': []
+    }
+    if not raw_text or raw_text.strip().lower().startswith('no readable ingredient text'):
+        return unavailable_payload
+
+    # Build sanitized text removing '% RDA' / '% DV' / mixed OCR glitches like 'energyi29%'
+    # so percentage values never masquerade as nutrient gram/mg quantities.
+    sanitized_lines = []
+    for raw_line in str(raw_text).splitlines():
+        line = re.sub(r'\b[a-zA-Z]+\d+[a-zA-Z%]*\b', ' ', raw_line)
+        line = re.sub(r'\b\d+(?:\.\d+)?\s*%(?:\s*(?:rda|dv|daily\s*value))?\b', ' ', line, flags=re.IGNORECASE)
+        line = re.sub(r'\b\d+(?:\.\d+)?\s*(?:rda|dv)\b', ' ', line, flags=re.IGNORECASE)
+        sanitized_lines.append(line)
+    clean_nut_text = "\n".join(sanitized_lines)
+
+    # Field definitions: (key, label_regex, expected_unit_regex, default_unit, dv, icon, color, desc)
+    field_specs = [
+        ('calories', r'(?:calories|energy)', r'(kcal|kj)', 'kcal', 2000, 'bi-fire', 'danger', 'Provides energy for daily bodily functions and activity.'),
+        ('protein', r'protein', r'(g|mg)', 'g', 50, 'bi-lightning-charge-fill', 'primary', 'Helps the body grow, build muscle, and repair tissues.'),
+        ('carbohydrates', r'(?:total\s+)?carbohydrates?', r'(g|mg)', 'g', 275, 'bi-egg-fried', 'warning', 'Primary energy source for brain and muscles.'),
+        ('total_sugars', r'(?:total\s+)?sugars?(?!\s*alcohol)', r'(g|mg)', 'g', 50, 'bi-box-seam', 'danger', 'Includes natural & added sugars; limit excess intake for dental and metabolic health.'),
+        ('added_sugars', r'added\s+sugars?', r'(g|mg)', 'g', 25, 'bi-cup-straw', 'danger', 'Refined sugars added during processing; WHO advises keeping added sugars low.'),
+        ('total_fat', r'total\s+fat|(?<!saturated\s)(?<!trans\s)fat\b', r'(g|mg)', 'g', 78, 'bi-droplet-fill', 'info', 'Dietary fats needed for energy and absorbing vitamins A, D, E, K.'),
+        ('saturated_fat', r'(?:saturated\s+fat|saturates|sfa)', r'(g|mg)', 'g', 20, 'bi-shield-shaded', 'secondary', 'Keep low to support healthy blood vessels and cardiovascular health.'),
+        ('trans_fat', r'trans\s+fat|tfa', r'(g|mg)', 'g', 2, 'bi-exclamation-diamond', 'danger', 'Industrial trans fats should be kept as close to zero as possible (WHO).'),
+        ('dietary_fibre', r'(?:dietary\s+)?fib(?:re|er)', r'(g|mg)', 'g', 28, 'bi-flower1', 'success', 'Supports healthy digestion, gut health, and lasting fullness.'),
+        ('sodium', r'sodium', r'(mg|g)', 'mg', 2300, 'bi-hexagon-fill', 'info', 'Essential mineral; excess intake can burden kidneys and blood pressure.'),
+        ('salt', r'(?<!low\s)(?<!added\s)salt\b', r'(g|mg)', 'g', 6, 'bi-moisture', 'info', 'Source of sodium; moderate intake helps protect long-term kidney and heart health.'),
+    ]
+
+    display_names = {
+        'calories': 'Calories / Energy',
+        'protein': 'Protein',
+        'carbohydrates': 'Carbohydrates',
+        'total_sugars': 'Total Sugars',
+        'added_sugars': 'Added Sugars',
+        'total_fat': 'Total Fat',
+        'saturated_fat': 'Saturated Fat',
+        'trans_fat': 'Trans Fat',
+        'dietary_fibre': 'Dietary Fibre',
+        'sodium': 'Sodium',
+        'salt': 'Salt',
+    }
+
+    basis = "per 100g"
+    has_100ml = bool(re.search(r'per\s*100\s*ml', raw_text, re.IGNORECASE))
+    has_100g = bool(re.search(r'per\s*100\s*g', raw_text, re.IGNORECASE))
+    has_per_serving_header = bool(re.search(r'per\s*(?:serving|portion|serve)', raw_text, re.IGNORECASE))
+    if has_100ml:
+        basis = "per 100ml"
+    elif has_per_serving_header and not has_100g:
+        basis = "per serving"
+
+    serving_m = re.search(r'(?:serving\s+size|portion\s+size)\s*[:\-]?\s*([0-9\.]+\s*(?:g|ml|oz|tbsp|tsp|pcs?|biscuits?|flakes?)[^\n,;]*)', raw_text, re.IGNORECASE)
+    serving_size = serving_m.group(1).strip() if serving_m else "Not specified"
+
+    items = []
+    present_count = 0
+    has_dual_serving = False
+
+    for key, label_re, unit_re, def_unit, dv, icon, color, desc in field_specs:
+        # Match label followed by numeric value with explicit unit (or colon-separated on nutrition lines)
+        # Never match numbers followed by % or serving size words
+        row_re = re.compile(
+            rf'(?<!\w)(?:{label_re})\b\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*{unit_re}(?!\s*%)',
+            re.IGNORECASE
+        )
+        m = row_re.search(clean_nut_text)
+        if not m:
+            # Allow unitless ONLY when separated by explicit colon on an isolated nutrition line
+            colon_re = re.compile(
+                rf'(?m)^\s*(?:{label_re})\s*:\s*(\d+(?:\.\d+)?)\s*(?:{unit_re})?\s*$',
+                re.IGNORECASE
+            )
+            m = colon_re.search(clean_nut_text)
+
+        if m:
+            present_count += 1
+            val_str = m.group(1)
+            unit_str = (m.group(2) if m.lastindex and m.lastindex >= 2 and m.group(2) else def_unit).lower()
+
+            # Check if label provides a second value (per serving) on the same line
+            per_serving_val = None
+            line_start = clean_nut_text.rfind('\n', 0, m.start()) + 1
+            line_end = clean_nut_text.find('\n', m.end())
+            if line_end == -1:
+                line_end = len(clean_nut_text)
+            line_rest = clean_nut_text[m.end():line_end]
+            if has_per_serving_header and (has_100g or has_100ml):
+                m2 = re.search(rf'(\d+(?:\.\d+)?)\s*{unit_re}(?!\s*%)', line_rest, re.IGNORECASE)
+                if m2:
+                    per_serving_val = f"{m2.group(1)} {m2.group(2).lower()}"
+                    has_dual_serving = True
+
+            try:
+                num_val = float(val_str)
+                if unit_str == 'kj':
+                    num_val_dv = num_val / 4.184
+                    pct = min(100, int((num_val_dv / dv) * 100))
+                elif unit_str == 'g' and def_unit == 'mg':
+                    pct = min(100, int((num_val * 1000 / dv) * 100))
+                elif unit_str == 'mg' and def_unit == 'g':
+                    pct = min(100, int((num_val / (dv * 1000)) * 100))
+                else:
+                    pct = min(100, int((num_val / dv) * 100))
+            except Exception:
+                num_val = 0.0
+                pct = 0
+
+            # Normalize units for threshold checks
+            is_high = False
+            if key in ('total_sugars', 'added_sugars'):
+                grams = num_val / 1000.0 if unit_str == 'mg' else num_val
+                if (basis != 'per serving' and grams >= 15.0) or (basis == 'per serving' and grams >= 10.0) or (key == 'added_sugars' and grams >= 5.0):
+                    is_high = True
+            elif key == 'sodium':
+                mg = num_val * 1000.0 if unit_str == 'g' else num_val
+                if (basis != 'per serving' and mg >= 400.0) or (basis == 'per serving' and mg >= 250.0):
+                    is_high = True
+            elif key == 'salt':
+                grams = num_val / 1000.0 if unit_str == 'mg' else num_val
+                if (basis != 'per serving' and grams >= 1.0) or (basis == 'per serving' and grams >= 0.6):
+                    is_high = True
+            elif key == 'saturated_fat':
+                grams = num_val / 1000.0 if unit_str == 'mg' else num_val
+                if (basis != 'per serving' and grams >= 5.0) or (basis == 'per serving' and grams >= 2.5):
+                    is_high = True
+            elif key == 'trans_fat':
+                grams = num_val / 1000.0 if unit_str == 'mg' else num_val
+                if grams >= 0.5:
+                    is_high = True
+
+            items.append({
+                'key': key,
+                'name': display_names[key],
+                'value': f"{val_str} {unit_str}",
+                'per_serving': per_serving_val,
+                'amount': num_val,
+                'unit': unit_str,
+                'percent': pct,
+                'icon': icon,
+                'color': 'danger' if is_high else color,
+                'desc': desc,
+                'is_present': True,
+                'is_high': is_high,
+                'level_badge': 'High' if is_high else ('Low' if pct < 15 else 'Moderate')
+            })
+        else:
+            items.append({
+                'key': key,
+                'name': display_names[key],
+                'value': 'Not reported',
+                'per_serving': None,
+                'amount': None,
+                'unit': '',
+                'percent': 0,
+                'icon': icon,
+                'color': color,
+                'desc': desc,
+                'is_present': False,
+                'is_high': False,
+                'level_badge': None
+            })
+
+    if present_count == 0:
+        return unavailable_payload
+
+    return {
+        'is_available': True,
+        'present_count': present_count,
+        'basis': basis,
+        'has_per_serving': has_dual_serving or (basis == 'per serving'),
+        'serving_size': serving_size,
+        'unavailable_message': '',
+        'unavailable_reason': '',
+        'items': items
+    }
+
+
+def build_structured_warnings(detected_list, flagged_allergens, raw_text="", unrecognized_count=0, nutrition_facts=None, sections=None):
+    """Build strictly evidence-backed warnings across Allergens, Unverified Ingredients,
+    Excess Sugar, Excess Sodium, Saturated Fat, and Other Relevant Ingredient Concerns.
+
+    Never claims allergies or quantitative thresholds without verified database matches,
+    explicit label declarations, or extracted nutrition values.
+    """
+    warnings = []
+    nutrition_facts = nutrition_facts or extract_nutrition_facts(raw_text)
+    sections = sections or {}
+    nut_map = {n['key']: n for n in nutrition_facts.get('items', []) if n.get('is_present')}
+
+    recognized_items = [
+        i for i in (detected_list or [])
+        if not i.get('is_unrecognized') and i.get('recognition_status') not in ('Unidentified', 'OCR issue')
+    ]
+
+    # 1. Allergens Warning (only from verified matches or explicit Contains/May Contain label sections)
+    if flagged_allergens:
+        for allergen in sorted(flagged_allergens):
+            warnings.append({
+                'key': f'allergen_{allergen.lower()}',
+                'category': 'Allergens',
+                'title': f'Contains {allergen.title()}',
+                'severity': 'warning',
+                'icon': 'bi-shield-exclamation',
+                'badge_color': '#F59E0B',
+                'why_it_matters': f'{allergen.title()} is a major food allergen capable of triggering immune reactions in sensitized individuals.',
+                'who_cautious': f'Anyone with a diagnosed {allergen.lower()} allergy or sensitivity.',
+                'what_to_do': f'Avoid this product completely if allergic or sensitive to {allergen.lower()}.',
+                'source': 'FSSAI / US FDA / Codex Alimentarius'
+            })
+
+    if sections.get('may_contain'):
+        warnings.append({
+            'key': 'cross_contamination',
+            'category': 'Allergens',
+            'title': 'Possible Cross-Contamination',
+            'severity': 'warning',
+            'icon': 'bi-exclamation-triangle',
+            'badge_color': '#F59E0B',
+            'why_it_matters': f"Packaging notes potential trace presence: {sections['may_contain']}.",
+            'who_cautious': 'Individuals with severe food allergies.',
+            'what_to_do': 'Check the manufacturer allergy line carefully before consuming.',
+            'source': 'Label Declaration'
+        })
+
+    # 2. Excess Sugar Warning (verified nutrition sugar threshold OR added sugar among top 3 ingredients)
+    sugar_nut = nut_map.get('total_sugars') or nut_map.get('added_sugars')
+    top3_sugar = [
+        (i.get('matched_name') or i.get('name'))
+        for idx, i in enumerate(recognized_items[:3])
+        if any(s in (i.get('matched_name') or i.get('name') or '').lower() for s in ['sugar', 'sucrose', 'glucose syrup', 'corn syrup', 'dextrose', 'invert sugar'])
+    ]
+    if (sugar_nut and sugar_nut.get('is_high')) or top3_sugar:
+        reason_detail = (
+            f"Nutrition panel reports {sugar_nut['value']} ({nutrition_facts.get('basis', 'per 100g')})."
+            if sugar_nut and sugar_nut.get('is_high')
+            else f"{', '.join(top3_sugar)} listed among the top ingredients by weight."
+        )
+        warnings.append({
+            'key': 'sugar',
+            'category': 'Excess Sugar',
+            'title': 'High Added / Free Sugar',
+            'severity': 'danger' if (sugar_nut and sugar_nut.get('is_high')) else 'warning',
+            'icon': 'bi-box-seam',
+            'badge_color': '#EF4444' if (sugar_nut and sugar_nut.get('is_high')) else '#F59E0B',
+            'why_it_matters': f'{reason_detail} Excess free sugars increase dental caries and metabolic risk.',
+            'who_cautious': 'Children under 2 years (AAP/WHO advise zero added sugars), toddlers, and individuals managing blood sugar.',
+            'what_to_do': 'Keep portions small and avoid making sugary snacks an everyday staple.',
+            'source': 'WHO / AAP / UK FSA'
+        })
+
+    # 3. Excess Sodium / Salt Warning (strictly from extracted sodium/salt values or curing salts — NO fabricated defaults)
+    sodium_nut = nut_map.get('sodium')
+    salt_nut = nut_map.get('salt')
+    has_curing = any(
+        any(cs in (i.get('matched_name') or '').lower() or (i.get('e_number') or '').lower().replace(' ', '') == cs for cs in CURING_SALTS)
+        for i in recognized_items
+    )
+    if (sodium_nut and sodium_nut.get('is_high')) or (salt_nut and salt_nut.get('is_high')) or has_curing:
+        val_txt = sodium_nut['value'] if (sodium_nut and sodium_nut.get('is_high')) else (salt_nut['value'] if salt_nut else 'curing salts')
+        warnings.append({
+            'key': 'sodium',
+            'category': 'Excess Sodium',
+            'title': 'High Sodium / Salt Content',
+            'severity': 'warning',
+            'icon': 'bi-hexagon-fill',
+            'badge_color': '#3B82F6',
+            'why_it_matters': f'High sodium ({val_txt}) increases fluid retention and strains developing kidneys.',
+            'who_cautious': 'Infants, young toddlers, and individuals following low-sodium diets.',
+            'what_to_do': 'Serve sparingly and pair with fresh, unsalted fruits or vegetables.',
+            'source': 'WHO / UK FSA / AAP'
+        })
+
+    # 4. Saturated / Trans Fat Warning (strictly from extracted nutrition values or hydrogenated fats)
+    sat_nut = nut_map.get('saturated_fat')
+    trans_nut = nut_map.get('trans_fat')
+    has_hydrogenated = any('hydrogenated' in (i.get('matched_name') or '').lower() for i in recognized_items)
+    if (sat_nut and sat_nut.get('is_high')) or (trans_nut and trans_nut.get('is_high')) or has_hydrogenated:
+        detail = (
+            f"Saturated fat is {sat_nut['value']}." if (sat_nut and sat_nut.get('is_high'))
+            else (f"Trans fat reported at {trans_nut['value']}." if trans_nut else "Contains partially hydrogenated fats.")
+        )
+        warnings.append({
+            'key': 'saturated_fat',
+            'category': 'Saturated Fat',
+            'title': 'Elevated Saturated / Trans Fat',
+            'severity': 'danger' if ((trans_nut and trans_nut.get('is_high')) or has_hydrogenated) else 'warning',
+            'icon': 'bi-droplet-half',
+            'badge_color': '#EF4444' if has_hydrogenated else '#F59E0B',
+            'why_it_matters': f'{detail} Excess saturated and industrial trans fats adversely affect cardiovascular health.',
+            'who_cautious': 'Individuals monitoring cholesterol and children consuming high-fat snacks regularly.',
+            'what_to_do': 'Choose snacks made with unsaturated vegetable oils and zero trans fat.',
+            'source': 'WHO / AHA'
+        })
+
+    # 5. Choking Hazard (Whole Nuts)
+    choking_nuts = [
+        (i.get('matched_name') or i.get('display_name'))
+        for i in recognized_items
+        if i.get('choking_hazard') or any(n in (i.get('matched_name') or '').lower() for n in ['peanut', 'cashew', 'almond', 'walnut', 'hazelnut'])
+    ]
+    if choking_nuts:
+        warnings.append({
+            'key': 'choking',
+            'category': 'Pediatric Safety',
+            'title': 'Pediatric Choking Hazard Warning (Children Under 5)',
+            'severity': 'danger',
+            'icon': 'bi-cone-striped',
+            'badge_color': '#EF4444',
+            'why_it_matters': f"Contains whole nuts ({', '.join(sorted(set(choking_nuts))[:3])}). Hard pieces pose an airway obstruction risk under age 5.",
+            'who_cautious': 'Children under 5 years old.',
+            'what_to_do': 'Always offer nuts to children under 5 in a smooth, finely ground paste or nut butter.',
+            'source': 'AAP / NHS'
+        })
+
+    # 6. Honey / Infant Botulism Warning
+    has_honey = any('honey' in (i.get('matched_name') or '').lower() for i in recognized_items)
+    if has_honey:
+        warnings.append({
+            'key': 'honey',
+            'category': 'Pediatric Safety',
+            'title': 'Infant Botulism Warning (Under 12 Months)',
+            'severity': 'danger',
+            'icon': 'bi-exclamation-octagon-fill',
+            'badge_color': '#EF4444',
+            'why_it_matters': 'Honey may contain Clostridium botulinum spores dangerous to immature infant digestive systems.',
+            'who_cautious': 'Infants under 12 months of age.',
+            'what_to_do': 'Strictly avoid under 12 months / under 1 year of age.',
+            'source': 'AAP / CDC / WHO / NHS'
+        })
+
+    # 7. Synthetic Dyes / Harmful Additives
+    dyes = [
+        i.get('matched_name') for i in recognized_items
+        if any(d in (i.get('matched_name') or '').lower() or (i.get('e_number') or '').lower().replace(' ', '') == d for d in SOUTHAMPTON_DYES)
+    ]
+    if dyes:
+        warnings.append({
+            'key': 'dyes',
+            'category': 'Additives',
+            'title': 'Artificial Food Dyes Detected',
+            'severity': 'warning',
+            'icon': 'bi-eyedropper',
+            'badge_color': '#F59E0B',
+            'why_it_matters': f"Contains synthetic dyes ({', '.join(sorted(set(dyes))[:3])}) associated with hyperactivity sensitivity in some children.",
+            'who_cautious': 'Children sensitive to synthetic food colors.',
+            'what_to_do': 'Prefer products colored naturally with fruit or vegetable extracts.',
+            'source': 'EFSA / UK FSA'
+        })
+
+    # 8. Unverified Ingredients Notice
+    if unrecognized_count > 0:
+        warnings.append({
+            'key': 'unverified',
+            'category': 'Unverified Ingredients',
+            'title': 'Notice on Unverified Ingredients',
+            'severity': 'secondary',
+            'icon': 'bi-question-diamond-fill',
+            'badge_color': '#6B7280',
+            'why_it_matters': f"{unrecognized_count} ingredient item(s) could not be verified against our food database and cannot be assumed safe.",
+            'who_cautious': 'Anyone with food allergies, dietary restrictions, or serving young children.',
+            'what_to_do': 'Check the physical product label directly or upload a sharper image of the ingredient list.',
+            'source': 'IngredientIQ Verification Policy'
+        })
+
+    severity_order = {'danger': 0, 'warning': 1, 'info': 2, 'secondary': 3}
+    warnings.sort(key=lambda w: severity_order.get(w.get('severity'), 99))
+    return warnings
+
+
+def build_recommendation_card(score, verdict, detected_list, flagged_allergens, has_conflict=False):
+    """Build recommendation guidance across 4 clear states:
+    regular (Good choice), warning (Consume in moderation), danger (Not recommended), insufficient.
+    """
+    recognized_items = [
+        i for i in (detected_list or [])
+        if not i.get('is_unrecognized') and i.get('recognition_status') not in ('Unidentified', 'OCR issue')
+    ]
+    unrec_count = sum(
+        1 for i in (detected_list or [])
+        if i.get('is_unrecognized') or i.get('recognition_status') in ('Unidentified', 'OCR issue')
+    )
+
+    if not detected_list or not recognized_items or (unrec_count / max(len(detected_list), 1) >= 0.5 and not has_conflict):
+        return {
+            'title': "Insufficient Information",
+            'status': "insufficient",
+            'badge_class': "secondary",
+            'icon': "bi-question-circle-fill",
+            'overall_suitability': "Cannot Confirm Suitability Without Verified Label Data",
+            'who_cautious': "All consumers until the full ingredient list and nutrition panel are verified.",
+            'explanation': "The ingredient label could not be sufficiently verified to recommend this product reliably. Upload a sharper photo of the Ingredients list or check the package directly.",
+            'quick_tips': [
+                "Re-scan in bright lighting keeping the Ingredients block flat and focused.",
+                "Crop tightly around the Ingredients list rather than the whole wrapper.",
+                "Verify allergen disclosures directly on the physical packaging."
+            ]
+        }
+
+    if has_conflict or score < 50:
+        title = "Better to Limit / Occasional Use Only"
+        status = "danger"
+        badge_class = "danger"
+        icon = "bi-exclamation-octagon-fill"
+        overall_suitability = "Not Recommended for Regular Daily Consumption"
+        who_cautious = "Children, individuals with declared allergies or dietary conflicts, and sensitive consumers."
+        explanation = "This product contains ingredients that conflict with your selected dietary profile or carry higher additive/safety concerns."
+        quick_tips = [
+            "Look for whole-food, allergen-free alternatives with simpler labels.",
+            "Keep portions minimal if consumed.",
+            "Compare labels for options without synthetic additives or high-risk preservatives."
+        ]
+    elif score < 75:
+        title = "Consume in Moderation"
+        status = "warning"
+        badge_class = "warning"
+        icon = "bi-exclamation-triangle-fill"
+        overall_suitability = "Suitable for Occasional Consumption"
+        who_cautious = "Young toddlers under 2 years and individuals moderating sugar, sodium, or additives."
+        explanation = "This product contains moderation-flagged additives or sweeteners. Enjoy occasionally rather than as an everyday staple."
+        quick_tips = [
+            "Pair with fresh fruit, plain yogurt, or whole grains for better balance.",
+            "Stick to one standard serving size.",
+            "Prefer unsweetened, minimally processed versions for daily snacks."
+        ]
+    else:
+        title = "Suitable for Regular Consumption"
+        status = "regular"
+        badge_class = "success"
+        icon = "bi-check-circle-fill"
+        overall_suitability = "Suitable for Regular Family Consumption"
+        who_cautious = "Individuals with specific diagnosed food allergies (verify declared allergens)."
+        explanation = "Verified ingredients consist of standard food staples with a clean additive profile. Suitable as part of a varied, balanced diet."
+        quick_tips = [
+            "Pair with fresh produce or protein sources for a complete snack.",
+            "Check nutrition panel serving sizes when available.",
+            "Store properly according to package instructions."
+        ]
+
+    return {
+        'title': title,
+        'status': status,
+        'badge_class': badge_class,
+        'icon': icon,
+        'overall_suitability': overall_suitability,
+        'who_cautious': who_cautious,
+        'explanation': explanation,
+        'quick_tips': quick_tips
+    }
+
+
+def build_simple_verdict(score, has_conflict=False):
+    """
+    Returns simple verdict badge, title, and sentence:
+    - 🟢 Healthy Choice
+    - 🟡 Consume in Moderation
+    - 🔴 Not Recommended
+    """
+    if has_conflict or score < 50:
+        return {
+            'title': 'Not Recommended',
+            'badge_class': 'danger',
+            'dot': '🔴',
+            'icon': 'bi-x-circle-fill',
+            'sentence': 'Not recommended for routine family consumption due to allergen conflict or high-risk additive profile.'
+        }
+    elif score < 75:
+        return {
+            'title': 'Consume in Moderation',
+            'badge_class': 'warning',
+            'dot': '🟡',
+            'icon': 'bi-exclamation-triangle-fill',
+            'sentence': 'Nutritious option when enjoyed in moderation as part of a varied, balanced diet.'
+        }
+    else:
+        return {
+            'title': 'Good Choice',
+            'alt_title': 'Healthy Choice',
+            'badge_class': 'success',
+            'dot': '🟢',
+            'icon': 'bi-check-circle-fill',
+            'sentence': 'A healthy choice for most families!'
+        }
+
+
+def infer_product_category(product_name, detected_list):
+    """Infer consumer-friendly product category."""
+    name_l = (product_name or '').lower()
+    all_names = ' '.join((i.get('matched_name') or i.get('raw_token') or '').lower() for i in detected_list)
+    combined = f"{name_l} {all_names}"
+
+    if any(k in combined for k in ['flake', 'cereal', 'oat', 'granola', 'muesli', 'corn flake', 'wheat flake']):
+        return "Breakfast Cereal"
+    elif any(k in combined for k in ['biscuit', 'cookie', 'cracker', 'wafer', 'toast', 'rusk']):
+        return "Biscuits & Bakery"
+    elif any(k in combined for k in ['chocolate', 'candy', 'toffee', 'gummy', 'sweet', 'lollipop']):
+        return "Confectionery"
+    elif any(k in combined for k in ['chip', 'crisp', 'namkeen', 'popcorn', 'snack mix', 'puff']):
+        return "Savory Snack"
+    elif any(k in combined for k in ['soda', 'juice', 'cola', 'drink', 'beverage', 'tea', 'coffee', 'water', 'energy drink']):
+        return "Beverage"
+    elif any(k in combined for k in ['milk', 'cheese', 'yogurt', 'curd', 'butter', 'paneer']):
+        return "Dairy Product"
+    elif any(k in combined for k in ['shampoo', 'lotion', 'body wash', 'soap', 'conditioner', 'cream', 'cosmetic']):
+        return "Personal Care"
+    return "Food Product"
 
 
 class IngredientAnalyzer:
@@ -1901,19 +2957,20 @@ class IngredientAnalyzer:
     # ------------------------------------------------------------------ #
 
     def parse_tokens(self, raw_text):
-        """Split raw ingredient label text into distinct candidate ingredient names.
+        """Split isolated ingredient section into distinct candidate ingredient tokens.
 
         Rules:
+        - Isolate the Ingredients/Composition section when broader packaging text is present.
         - Clean text using clean_text() to safely handle None/empty, normalize whitespace, and strip prefixes.
         - Split on top-level delimiters (commas, semicolons, bullets, newlines) while preserving nested parentheses.
-        - Filter out product titles, date codes, packaging slogans, and noise.
-        - For each chunk, extract the ingredient name separately from any trailing E-number parenthetical.
-        - Discard pure digit tokens or single-character fragments.
+        - Filter out nutrition table lines, RDA percentages, manufacturing text, barcodes, and slogans.
+        - Discard pure digit tokens, unreadable OCR garbage, or single-character fragments.
         """
         if raw_text is None:
             return []
 
-        cleaned = clean_text(raw_text)
+        region = extract_ingredient_region(raw_text)
+        cleaned = clean_text(region)
         if not cleaned:
             return []
 
@@ -1942,6 +2999,8 @@ class IngredientAnalyzer:
 
             if not trimmed or len(trimmed) < 2 or trimmed.isdigit():
                 continue
+            if is_nutrition_or_metadata_token(trimmed):
+                continue
 
             key = trimmed.lower()
             if key in seen_lower:
@@ -1955,8 +3014,22 @@ class IngredientAnalyzer:
     # Matching                                                             #
     # ------------------------------------------------------------------ #
 
+    def register_catalog_item(self, item_dict, extra_aliases=None):
+        """Immediately register a newly verified external ingredient into the active in-memory catalog."""
+        if not item_dict or not item_dict.get('name'):
+            return
+        name_l = item_dict['name'].strip().lower()
+        for existing in self.catalog:
+            if existing['name'].strip().lower() == name_l:
+                if extra_aliases:
+                    cur = existing.get('aliases') or ''
+                    merged = ', '.join(dict.fromkeys([a.strip() for a in cur.split(',') if a.strip()] + list(extra_aliases)))
+                    existing['aliases'] = merged
+                return
+        self.catalog.append(item_dict)
+
     def _build_index(self):
-        """Build name and alias lookup structures from the catalog."""
+        """Build name, scientific name, alias-table, and E-number lookup structures from the catalog."""
         names = []           # lowercase canonical names parallel to catalog
         alias_map = {}       # lowercase alias -> catalog index
         e_map = {}           # normalised E-number -> catalog index
@@ -1971,21 +3044,48 @@ class IngredientAnalyzer:
                 if digits:
                     e_map[digits] = idx
 
+            if item.get('scientific_name'):
+                sci_l = str(item['scientific_name']).strip().lower()
+                if sci_l:
+                    alias_map[sci_l] = idx
+
             for alias in re.split(r'[,;]+', item.get('aliases') or ''):
                 alias_clean = alias.strip().lower()
                 if alias_clean:
                     alias_map[alias_clean] = idx
+                    alias_norm = re.sub(r'[^\w\s]', '', alias_clean).strip()
+                    if alias_norm:
+                        alias_map[alias_norm] = idx
                     ins_match = re.search(r'\bins\s*[-]?(\d{3,4}[a-zA-Z]?)\b', alias_clean)
                     if ins_match:
                         e_map[f"INS{ins_match.group(1)}"] = idx
                         e_map[f"E{ins_match.group(1)}"] = idx
                         e_map[ins_match.group(1)] = idx
 
+        # Also index normalized aliases stored in IngredientAlias table when app context is active
+        try:
+            from flask import current_app
+            if current_app:
+                from app.models.ingredient import IngredientAlias
+                name_to_idx = {n: i for i, n in enumerate(names)}
+                rows = IngredientAlias.query.join(Ingredient, IngredientAlias.ingredient_id == Ingredient.id).with_entities(
+                    Ingredient.name, IngredientAlias.alias_normalized, IngredientAlias.alias_name
+                ).all()
+                for ing_name, al_norm, al_raw in rows:
+                    c_idx = name_to_idx.get((ing_name or '').lower())
+                    if c_idx is not None:
+                        if al_norm:
+                            alias_map[al_norm.lower()] = c_idx
+                        if al_raw:
+                            alias_map[al_raw.strip().lower()] = c_idx
+        except Exception:
+            pass
+
         return names, alias_map, e_map
 
-    def match_ingredient_detailed(self, token, score_cutoff=72):
+    def match_ingredient_detailed(self, token, score_cutoff=76):
         """
-        Multi-Stage Automatic Recognition Engine:
+        Multi-Stage Cautious Automatic Recognition Engine:
         Returns (catalog_dict or None, confidence_score, recognition_status)
         where recognition_status is one of:
           - 'Recognized'
@@ -2002,15 +3102,19 @@ class IngredientAnalyzer:
 
         names, alias_map, e_map = self._build_index()
 
-        # Step 1: Clean and normalize inverted phrasing
+        # Step 1: Clean, expand abbreviations/spelling variants, and normalize inverted phrasing
+        from app.services.ingredient_resolution_service import normalize_ingredient_expression
+        norm_expr = normalize_ingredient_expression(token)
         clean_tok, pct = extract_percentage(token)
         clean_tok = normalize_inverted_phrase(clean_tok)
         t_clean = re.sub(r'[\[\]\{\}\*\.]', '', clean_tok).strip()
         t_clean = re.sub(r'^[•\-\*\.]\s*', '', t_clean).strip()
         t_lower = t_clean.lower()
+        t_search = norm_expr.get('search_text') or t_lower
+        t_ocr_fixed = norm_expr.get('ocr_fixed_text') or t_search
 
-        # Check OCR garbage
-        if is_ocr_artifact(t_lower):
+        # Reject nutrition/packaging metadata or unreadable OCR fragments immediately
+        if is_nutrition_or_metadata_token(t_clean) or is_ocr_artifact(t_lower):
             return None, 0.0, 'OCR issue'
 
         # Stage 1: Direct E-number / INS match (highest priority, confidence 100)
@@ -2026,32 +3130,39 @@ class IngredientAnalyzer:
         if t_lower in names:
             return catalog[names.index(t_lower)], 100.0, 'Recognized'
 
-        # Stage 3: Normalized Name Match (singular/plural, whitespace, punctuation)
-        t_norm = re.sub(r'[^\w\s]', '', t_lower)
-        if t_norm in names:
-            return catalog[names.index(t_norm)], 98.0, 'Recognized'
-        if t_norm.endswith('s') and t_norm[:-1] in names:
-            return catalog[names.index(t_norm[:-1])], 98.0, 'Recognized'
-        if t_norm.endswith('es') and t_norm[:-2] in names:
-            return catalog[names.index(t_norm[:-2])], 98.0, 'Recognized'
+        # Stage 3: Normalized Name Match (singular/plural, abbreviations, OCR digit fixes, punctuation)
+        candidate_forms = []
+        for form in (t_lower, t_search, t_ocr_fixed):
+            f_norm = re.sub(r'[^\w\s]', '', form).strip()
+            if f_norm and f_norm not in candidate_forms:
+                candidate_forms.append(f_norm)
+        t_norm = candidate_forms[0] if candidate_forms else re.sub(r'[^\w\s]', '', t_lower)
 
-        # Stage 4: Synonym & Indian / Botanical Alias match
-        if t_lower in alias_map:
-            return catalog[alias_map[t_lower]], 95.0, 'Recognized'
-        if t_norm in alias_map:
-            return catalog[alias_map[t_norm]], 95.0, 'Recognized'
-        if t_norm.endswith('s') and t_norm[:-1] in alias_map:
-            return catalog[alias_map[t_norm[:-1]]], 94.0, 'Recognized'
-        if t_norm.endswith('es') and t_norm[:-2] in alias_map:
-            return catalog[alias_map[t_norm[:-2]]], 94.0, 'Recognized'
+        for form in candidate_forms:
+            if form in names:
+                return catalog[names.index(form)], 98.0, 'Recognized'
+            if form.endswith('s') and form[:-1] in names:
+                return catalog[names.index(form[:-1])], 98.0, 'Recognized'
+            if form.endswith('es') and form[:-2] in names:
+                return catalog[names.index(form[:-2])], 98.0, 'Recognized'
+
+        # Stage 4: Synonym, Scientific Name & Indian / Regional Alias match
+        for form in [t_lower] + candidate_forms:
+            if form in alias_map:
+                return catalog[alias_map[form]], 95.0, 'Recognized'
+            if form.endswith('s') and form[:-1] in alias_map:
+                return catalog[alias_map[form[:-1]]], 94.0, 'Recognized'
+            if form.endswith('es') and form[:-2] in alias_map:
+                return catalog[alias_map[form[:-2]]], 94.0, 'Recognized'
 
         # Stage 5: Conservative OCR Typo Correction
-        if t_lower in OCR_CORRECTIONS:
-            corr = OCR_CORRECTIONS[t_lower]
-            if corr in names:
-                return catalog[names.index(corr)], 92.0, 'Recognized'
-            if corr in alias_map:
-                return catalog[alias_map[corr]], 90.0, 'Recognized'
+        for form in (t_lower, t_search, t_ocr_fixed):
+            if form in OCR_CORRECTIONS:
+                corr = OCR_CORRECTIONS[form]
+                if corr in names:
+                    return catalog[names.index(corr)], 92.0, 'Recognized'
+                if corr in alias_map:
+                    return catalog[alias_map[corr]], 90.0, 'Recognized'
 
         # Stage 5b: Substantive Root Match (e.g. "Whole Peanuts" -> "Peanut", "Roasted Cashews" -> "Cashew")
         root_input = get_substantive_root(t_clean)
@@ -2078,21 +3189,41 @@ class IngredientAnalyzer:
                 if t_words == n_words or (len(n_words) > 1 and n_words.issubset(t_words)):
                     return catalog[idx], 90.0, 'Recognized'
 
-        # Stage 7: RapidFuzz Matching with substantive root verification to prevent false matches
+        # Stage 7: Cautious RapidFuzz Matching (guards short words & prevents false allergen matches)
+        def _is_safe_fuzzy_pair(src_str, dst_str, fuzzy_score, matched_item):
+            s_clean = src_str.strip().lower()
+            d_clean = dst_str.strip().lower()
+            if not s_clean or not d_clean:
+                return False
+            # Never force digits/noise into ingredient names
+            if any(c.isdigit() for c in s_clean) and not any(c.isdigit() for c in d_clean):
+                return False
+            # Short tokens need high similarity, matching initial letter, and tight length alignment
+            if len(s_clean) <= 6 or len(d_clean) <= 6:
+                if fuzzy_score < 82 or s_clean[0] != d_clean[0] or abs(len(s_clean) - len(d_clean)) > 2:
+                    return False
+            # Never auto-trigger allergen labels via weak fuzzy matches (< 90)
+            if (matched_item.get('allergen_tag') or matched_item.get('allergen_type')) and fuzzy_score < 88:
+                if not (s_clean[0] == d_clean[0] and s_clean[-1] == d_clean[-1]):
+                    return False
+            return True
+
         if RAPIDFUZZ_AVAILABLE:
             root_input = get_substantive_root(t_lower)
+            effective_cutoff = max(score_cutoff, 82) if len(t_lower) <= 6 else max(score_cutoff, 78)
             candidates = process.extract(
                 t_lower,
                 names,
                 scorer=fuzz.token_sort_ratio,
                 limit=5,
-                score_cutoff=score_cutoff,
+                score_cutoff=effective_cutoff,
             )
             for matched_name, score, idx in candidates:
+                item_cand = catalog[idx]
                 root_match = get_substantive_root(matched_name)
-                if fuzz.token_sort_ratio(root_input, root_match) >= 65:
-                    status = 'Recognized' if score >= 85 else 'Recognized — needs review'
-                    return catalog[idx], round(score, 1), status
+                if fuzz.token_sort_ratio(root_input, root_match) >= 75 and _is_safe_fuzzy_pair(t_lower, matched_name, score, item_cand):
+                    status = 'Recognized' if score >= 88 else 'Recognized — needs review'
+                    return item_cand, round(score, 1), status
 
             alias_keys = list(alias_map.keys())
             if alias_keys:
@@ -2101,27 +3232,31 @@ class IngredientAnalyzer:
                     alias_keys,
                     scorer=fuzz.token_sort_ratio,
                     limit=5,
-                    score_cutoff=score_cutoff,
+                    score_cutoff=effective_cutoff,
                 )
                 for matched_alias, score, _ in alias_candidates:
+                    idx = alias_map[matched_alias]
+                    item_cand = catalog[idx]
                     root_match = get_substantive_root(matched_alias)
-                    if fuzz.token_sort_ratio(root_input, root_match) >= 65:
-                        idx = alias_map[matched_alias]
-                        status = 'Recognized' if score >= 85 else 'Recognized — needs review'
-                        return catalog[idx], round(score, 1), status
+                    if fuzz.token_sort_ratio(root_input, root_match) >= 75 and _is_safe_fuzzy_pair(t_lower, matched_alias, score, item_cand):
+                        status = 'Recognized' if score >= 88 else 'Recognized — needs review'
+                        return item_cand, round(score, 1), status
         else:
-            # Substring fallback
+            # Cautious substring fallback (exact whole-word match only)
             for item in catalog:
-                if item['name'].lower() in t_lower or t_lower in item['name'].lower():
+                n_low = item['name'].lower()
+                if len(t_lower) >= 4 and (re.search(rf'\b{re.escape(n_low)}\b', t_lower)):
                     return item, 85.0, 'Recognized'
-            for alias_key, idx in alias_map.items():
-                if alias_key in t_lower or t_lower in alias_key:
-                    return catalog[idx], 80.0, 'Recognized — needs review'
+
+        # Stage 7b: Multi-source external lookup (Open Food Facts + USDA FDC) with auto-DB save
+        ext_item = lookup_external_ingredient(t_search or t_clean, analyzer=self)
+        if ext_item:
+            return ext_item, 88.0, 'Recognized'
 
         # Stage 8: Genuinely unindexed / unidentified
         return None, 0.0, 'Unidentified'
 
-    def match_ingredient(self, token, score_cutoff=72):
+    def match_ingredient(self, token, score_cutoff=76):
         """Return (catalog_dict, confidence_score) for backward compatibility with 2-tuple callers."""
         item, score, status = self.match_ingredient_detailed(token, score_cutoff=score_cutoff)
         return item, score
@@ -2143,10 +3278,6 @@ class IngredientAnalyzer:
           Avoid   → 25 points deducted  (legacy label)
           Harmful → 35 points deducted
           Unknown →  5 points deducted
-
-        Repeated ingredients in the input list are deduplicated to prevent
-        unfair penalty inflation.
-        The score is a transparency indicator, NOT a medical assessment.
         """
         if not detected_ingredients:
             return 100
@@ -2154,7 +3285,10 @@ class IngredientAnalyzer:
         total_penalty = 0
         seen = set()
         for ing in detected_ingredients:
-            name = (ing.get('matched_name') or ing.get('name') or ing.get('raw_token') or '').lower().strip()
+            if ing.get('is_unrecognized'):
+                name = (ing.get('raw_token') or ing.get('matched_name') or '').lower().strip()
+            else:
+                name = (ing.get('matched_name') or ing.get('name') or ing.get('raw_token') or '').lower().strip()
             if name:
                 if name in seen:
                     continue
@@ -2173,14 +3307,344 @@ class IngredientAnalyzer:
         else:
             return 'High Risk', 'danger'
 
+    @staticmethod
+    def compute_reliability_and_breakdown(detected_list, caution_count=0, avoid_count=0, harmful_count=0, unrecognized_count=0, safety_score=100, nutrition_facts=None, ocr_quality=None):
+        """Centralize health score reliability determination & methodology breakdown."""
+        nutrition_facts = nutrition_facts or {'is_available': False}
+        ocr_quality = ocr_quality or {'is_reliable': True, 'status': 'ok', 'reason': ''}
+        recognized_count = sum(
+            1 for i in (detected_list or [])
+            if not i.get('is_unrecognized') and i.get('recognition_status') not in ('Unidentified', 'OCR issue')
+        )
+        total_items = len(detected_list or [])
+        unrec_ratio = (unrecognized_count / total_items) if total_items > 0 else 1.0
+
+        ocr_failed = not ocr_quality.get('is_reliable', True)
+        is_reliable = (
+            total_items > 0
+            and recognized_count >= 1
+            and unrec_ratio < 0.5
+            and not ocr_failed
+        )
+
+        missing_reasons = []
+        if total_items == 0 or ocr_failed:
+            missing_reasons.append(ocr_quality.get('reason') or 'No readable ingredients could be verified from this scan.')
+        elif recognized_count == 0:
+            missing_reasons.append('None of the scanned ingredient tokens could be verified in our database.')
+        elif unrec_ratio >= 0.5:
+            missing_reasons.append(f'{unrecognized_count} of {total_items} ingredients could not be verified.')
+        if not nutrition_facts.get('is_available'):
+            missing_reasons.append('Nutrition Facts quantities were not extracted from the label.')
+
+        if is_reliable:
+            explanation = "Calculated from verified ingredients and safety classification weights."
+        else:
+            explanation = "Score unavailable because verified ingredient data is incomplete or unreadable."
+
+        return {
+            'is_score_reliable': is_reliable,
+            'score_explanation': explanation,
+            'score_breakdown': {
+                'base_score': 100,
+                'caution_deductions': caution_count * 15,
+                'avoid_deductions': avoid_count * 25,
+                'harmful_deductions': harmful_count * 35,
+                'unverified_deductions': unrecognized_count * 5,
+                'final_score': safety_score,
+                'is_reliable': is_reliable,
+                'explanation': explanation,
+                'methodology': 'Starts at 100 and deducts points per verified Caution (-15), Avoid (-25), Harmful (-35), or Unrecognized (-5) ingredient. Shown only when sufficient verified ingredients exist.',
+                'missing_data_reasons': missing_reasons,
+            }
+        }
+
     # ------------------------------------------------------------------ #
     # Main analysis pipeline                                               #
     # ------------------------------------------------------------------ #
 
+    def _apply_item_allergens_and_conflicts(
+        self,
+        matched_item,
+        user_allergies_normalized,
+        user_diet_normalized,
+        flagged_allergens,
+        personal_conflicts,
+    ):
+        """Record verified allergen flags and personal allergy/diet conflicts for a matched item."""
+        if not matched_item:
+            return
+        allergen_tag = matched_item.get('allergen_tag') or ''
+        diet_flags = matched_item.get('diet_flags') or ''
+
+        if matched_item.get('allergen_type'):
+            flagged_allergens.add(matched_item['allergen_type'])
+        for allergen_label, keywords in self.COMMON_ALLERGENS.items():
+            if any(kw in matched_item['name'].lower() or (allergen_tag and kw in allergen_tag.lower()) for kw in keywords):
+                flagged_allergens.add(allergen_label)
+
+        item_tags = [t.strip().lower() for t in allergen_tag.split(',') if t.strip()]
+        user_allergy_roots = [a.rstrip('s').lower() for a in user_allergies_normalized]
+        for tag in item_tags:
+            tag_root = tag.rstrip('s').lower()
+            if tag in user_allergies_normalized or tag_root in user_allergy_roots or any(tag_root == a for a in user_allergy_roots):
+                conflict_msg = f"{matched_item['name']}: matches your selected {tag} allergy."
+                if conflict_msg not in [c['message'] for c in personal_conflicts]:
+                    personal_conflicts.append({
+                        'ingredient': matched_item['name'],
+                        'type': 'allergy',
+                        'tag': tag,
+                        'message': conflict_msg
+                    })
+
+        for allergen_label, keywords in self.COMMON_ALLERGENS.items():
+            label_root = allergen_label.lower().rstrip('s')
+            if label_root in user_allergy_roots or allergen_label.lower() in user_allergies_normalized:
+                if any(kw in matched_item['name'].lower() or (allergen_tag and kw in allergen_tag.lower()) for kw in keywords):
+                    conflict_msg = f"{matched_item['name']}: matches your selected {allergen_label} allergy."
+                    if conflict_msg not in [c['message'] for c in personal_conflicts]:
+                        personal_conflicts.append({
+                            'ingredient': matched_item['name'],
+                            'type': 'allergy',
+                            'tag': allergen_label.lower(),
+                            'message': conflict_msg
+                        })
+
+        if user_diet_normalized:
+            item_diets = [d.strip().lower() for d in diet_flags.split(',') if d.strip()]
+            if user_diet_normalized in item_diets:
+                conflict_msg = f"{matched_item['name']}: conflicts with your {user_diet_normalized} diet."
+                if conflict_msg not in [c['message'] for c in personal_conflicts]:
+                    personal_conflicts.append({
+                        'ingredient': matched_item['name'],
+                        'type': 'diet',
+                        'diet': user_diet_normalized,
+                        'message': conflict_msg
+                    })
+
+    def _resolve_grouped_or_compound_entry(
+        self,
+        parsed_expr,
+        user_allergies_normalized,
+        user_diet_normalized,
+        flagged_allergens,
+        personal_conflicts,
+    ):
+        """Resolve a grouped label expression or compound ingredient along with its constituents."""
+        kind = parsed_expr['kind']
+        original_token = parsed_expr['original_text']
+        head = parsed_expr['head']
+        pct = parsed_expr['percentage']
+        group_meta = parsed_expr.get('group_meta')
+        sub_tokens = parsed_expr.get('constituents') or []
+
+        resolved_subs = []
+        unresolved_subs = []
+        sub_safety_levels = []
+        sub_allergens = []
+        choking_sub = False
+        choking_note = ''
+
+        for sub_tok in sub_tokens:
+            sub_clean, sub_pct = extract_percentage(sub_tok)
+            sub_clean = normalize_inverted_phrase(sub_clean)
+            sub_item, sub_score, sub_status = self.match_ingredient_detailed(sub_clean)
+            if sub_status == 'OCR issue':
+                continue
+            if sub_item:
+                self._apply_item_allergens_and_conflicts(
+                    sub_item, user_allergies_normalized, user_diet_normalized, flagged_allergens, personal_conflicts
+                )
+                sub_safety = sub_item.get('safety_rating') or sub_item.get('safety_level') or 'Safe'
+                sub_safety_levels.append(sub_safety)
+                sub_ass = build_ingredient_assessment(sub_item, sub_tok, is_matched=True, recognition_status=sub_status, percentage=sub_pct)
+                if sub_ass.get('choking_hazard') or sub_item['name'].lower() in ('raisin', 'almond', 'cashew', 'walnut', 'pistachio', 'peanut', 'hazelnut'):
+                    choking_sub = True
+                    choking_note = sub_ass.get('choking_hazard_note') or 'Whole nuts, seeds, or dried fruits can be a choking hazard for children under 4-5 years.'
+                if sub_ass.get('allergen_warning'):
+                    sub_allergens.append(sub_ass['allergen_warning'])
+                resolved_subs.append({
+                    'name': sub_item['name'],
+                    'raw_token': sub_tok,
+                    'percentage': sub_pct,
+                    'safety_rating': sub_safety,
+                    'status': 'Verified' if not sub_item.get('external_source') else f"Identified ({sub_item['external_source']})",
+                    'source': sub_item.get('source_attribution') or 'IngredientIQ Catalog',
+                    'is_verified': True,
+                })
+            else:
+                unresolved_subs.append(sub_tok)
+                resolved_subs.append({
+                    'name': sub_tok,
+                    'raw_token': sub_tok,
+                    'percentage': sub_pct,
+                    'safety_rating': 'Unknown',
+                    'status': 'Unverified',
+                    'source': 'Not verified',
+                    'is_verified': False,
+                })
+
+        # Determine clear identification status and safety without fabricating unverified claims
+        if kind == 'ingredient_group':
+            id_status = 'Ingredient group'
+            conf_level = 'Verified identification'
+            rec_status = 'Recognized'
+        elif kind == 'grouped_with_constituents':
+            is_compound_group = bool(group_meta and group_meta.get('group_type') == 'compound_ingredient')
+            id_status = 'Partially identified ingredient' if unresolved_subs else ('Compound ingredient' if is_compound_group else 'Ingredient group')
+            conf_level = 'Partially identified' if unresolved_subs else 'Verified identification'
+            rec_status = 'Recognized — needs review' if unresolved_subs else 'Recognized'
+        else:
+            if unresolved_subs and not any(s['is_verified'] for s in resolved_subs):
+                id_status = 'Partially identified ingredient'
+                conf_level = 'Partially identified'
+                rec_status = 'Recognized — needs review'
+            elif unresolved_subs:
+                id_status = 'Partially identified ingredient'
+                conf_level = 'Partially identified'
+                rec_status = 'Recognized — needs review'
+            else:
+                id_status = 'Compound ingredient'
+                conf_level = 'Verified identification'
+                rec_status = 'Recognized'
+
+        # Compute aggregate safety conservatively
+        if unresolved_subs or not sub_safety_levels:
+            overall_safety = 'Unknown' if unresolved_subs else 'Safe'
+            safety_status_txt = 'Insufficient information'
+            safety_badge = 'secondary'
+            safety_simple = 'Insufficient information'
+            safety_expl = (
+                group_meta['safety_note'] if group_meta
+                else f"Compound expression resolved partially ({len(resolved_subs) - len(unresolved_subs)} verified, {len(unresolved_subs)} unverified)."
+            )
+        else:
+            if 'Harmful' in sub_safety_levels or 'Avoid' in sub_safety_levels:
+                overall_safety = 'Harmful'
+                safety_status_txt = 'Potential concern'
+                safety_badge = 'danger'
+                safety_simple = 'Avoid'
+            elif 'Caution' in sub_safety_levels:
+                overall_safety = 'Caution'
+                safety_status_txt = 'Use caution'
+                safety_badge = 'warning'
+                safety_simple = 'Caution'
+            else:
+                overall_safety = 'Safe'
+                safety_status_txt = 'No specific concern identified'
+                safety_badge = 'success'
+                safety_simple = 'Safe'
+            safety_expl = (
+                group_meta['safety_note'] if group_meta
+                else f"Evaluated from {len(resolved_subs)} verified sub-ingredient(s): {', '.join(s['name'] for s in resolved_subs)}."
+            )
+
+        # Group-level nut/seed caution for user allergies if no sub-ingredient already flagged it
+        if group_meta and group_meta.get('potential_allergens'):
+            for g_all in group_meta['potential_allergens']:
+                if 'nut' in g_all.lower() and ('nuts' in user_allergies_normalized or 'tree_nuts' in user_allergies_normalized or 'peanuts' in user_allergies_normalized):
+                    conflict_msg = f"{head}: grouped nut/seed label may conflict with your selected nut allergy."
+                    if conflict_msg not in [c['message'] for c in personal_conflicts]:
+                        personal_conflicts.append({
+                            'ingredient': head,
+                            'type': 'allergy',
+                            'tag': 'nuts',
+                            'message': conflict_msg,
+                        })
+
+        display_pct = f" ({pct})" if pct else ''
+        display_name = f"{head}{display_pct}"
+        verified_names = [s['name'] for s in resolved_subs if s['is_verified']]
+        what_it_is = (
+            group_meta['what_is_it'] if group_meta
+            else f"Compound food ingredient containing: {', '.join(s['name'] for s in resolved_subs)}."
+        )
+        if verified_names and group_meta:
+            what_it_is = f"{what_it_is} Identified on label: {', '.join(verified_names)}."
+
+        why_used = group_meta['why_used'] if group_meta else 'Combined food component providing flavour, texture, or structure.'
+        child_guidance = (
+            group_meta['child_considerations'] if group_meta
+            else (choking_note if choking_sub else 'Child suitability depends on verified sub-ingredients listed on the packaging.')
+        )
+
+        allergen_summary = ', '.join(dict.fromkeys(sub_allergens or (group_meta.get('potential_allergens', []) if group_meta else []))) or 'No specific allergen verified from this expression'
+        sources_list = list(dict.fromkeys(
+            (['FSSAI / Codex Alimentarius'] if group_meta else []) +
+            [s['source'] for s in resolved_subs if s['is_verified']]
+        )) or ['IngredientIQ Label Taxonomy']
+
+        return {
+            'raw_token': original_token,
+            'original_label_text': original_token,
+            'clean_token': head,
+            'matched_name': display_name,
+            'display_name': display_name,
+            'percentage': pct,
+            'e_number': None,
+            'category': (group_meta['category'] if group_meta else 'Compound Ingredient'),
+            'safety_rating': overall_safety,
+            'safety_level': overall_safety,
+            'allergen_type': None,
+            'allergen_tag': '',
+            'diet_flags': '',
+            'description': what_it_is,
+            'health_effects': safety_expl,
+            'confidence': 90.0 if not unresolved_subs else 65.0,
+            'confidence_level': conf_level,
+            'identification_status': id_status,
+            'group_info': {
+                'is_group': True,
+                'group_name': head,
+                'group_type': kind,
+                'percentage': pct,
+            },
+            'constituents': resolved_subs,
+            'banned_status': False,
+            'ingredient_type': 'compound' if not group_meta else 'group',
+            'recognition_status': rec_status,
+            'purpose': why_used,
+            'what_it_does': what_it_is,
+            'what_it_is': what_it_is,
+            'why_used': why_used,
+            'plain_explanation': what_it_is,
+            'simple_explanation': what_it_is,
+            'common_uses': 'Packaged foods, cereals, snacks, and bakery items.',
+            'known_safety_concerns': safety_expl,
+            'age_considerations': child_guidance,
+            'child_assessment': child_guidance,
+            'child_concerns': child_guidance,
+            'regular_consumption_note': safety_expl,
+            'simple_status': safety_status_txt,
+            'simple_badge': safety_badge,
+            'allergen_info': allergen_summary,
+            'sources': sources_list,
+            'is_unrecognized': False,
+            'short_description': what_it_is,
+            'safety_status': safety_status_txt,
+            'safety_status_simple': safety_simple,
+            'safety_status_badge': safety_badge,
+            'safety_short_explanation': safety_expl,
+            'children_suitability_status': 'Use caution' if (choking_sub or safety_badge == 'warning') else ('Insufficient information' if safety_badge == 'secondary' else 'Generally suitable in ordinary quantities'),
+            'children_suitability_badge': 'warning' if (choking_sub or safety_badge == 'warning') else ('secondary' if safety_badge == 'secondary' else 'success'),
+            'children_guidance': child_guidance,
+            'age_guidance_text': child_guidance,
+            'age_brackets': [],
+            'choking_hazard': choking_sub or (bool(group_meta and group_meta['category'] in ('Fruit Group', 'Nut & Seed Group'))),
+            'choking_hazard_note': choking_note,
+            'allergen_warning': allergen_summary if sub_allergens else '',
+            'child_can_consume': 'With caution' if (choking_sub or safety_badge == 'warning') else ('Verify label' if safety_badge == 'secondary' else 'Yes'),
+        }
+
     def analyze(self, raw_text, user_allergies=None, user_diet=None):
-        """Full analysis pipeline: parse → match → flag allergens → check preferences → score → verdict."""
+        """Full analysis pipeline: isolate section -> parse -> match -> flag allergens -> score -> verdict."""
+        from app.services.ocr_service import OCRService
+        sections = OCRService.detect_sections(raw_text)
+        ocr_quality = OCRService.evaluate_ocr_quality(raw_text, sections)
+
         tokens = self.parse_tokens(raw_text)
         detected_list = []
+        ocr_artifacts = []
         flagged_allergens = set()
         caution_count = 0
         avoid_count = 0
@@ -2195,9 +3659,30 @@ class IngredientAnalyzer:
         if user_diet_normalized in ('none', ''):
             user_diet_normalized = None
 
-        personal_conflicts = []  # List of dicts: {'ingredient': name, 'type': 'allergy'|'diet', 'detail': ...}
+        personal_conflicts = []
+
+        from app.services.ingredient_resolution_service import parse_compound_or_grouped_expression
 
         for token in tokens:
+            parsed_expr = parse_compound_or_grouped_expression(token)
+            if parsed_expr['kind'] in ('ingredient_group', 'grouped_with_constituents', 'compound_ingredient'):
+                group_entry = self._resolve_grouped_or_compound_entry(
+                    parsed_expr,
+                    user_allergies_normalized,
+                    user_diet_normalized,
+                    flagged_allergens,
+                    personal_conflicts,
+                )
+                detected_list.append(group_entry)
+                g_safety = group_entry.get('safety_rating')
+                if g_safety == 'Caution':
+                    caution_count += 1
+                elif g_safety == 'Avoid':
+                    avoid_count += 1
+                elif g_safety == 'Harmful':
+                    harmful_count += 1
+                continue
+
             clean_tok, pct = extract_percentage(token)
             clean_tok = normalize_inverted_phrase(clean_tok)
             matched_item, score, status = self.match_ingredient_detailed(clean_tok)
@@ -2213,9 +3698,20 @@ class IngredientAnalyzer:
                     recognition_status=status,
                     percentage=pct
                 )
+                ext_src = matched_item.get('external_source')
+                if ext_src:
+                    id_status = f"Identified ingredient ({ext_src})"
+                    conf_level = 'Verified identification'
+                elif status == 'Recognized — needs review':
+                    id_status = 'Partially identified ingredient'
+                    conf_level = 'Probable identification'
+                else:
+                    id_status = 'Verified ingredient'
+                    conf_level = 'Verified identification'
 
                 info = {
                     'raw_token': token,
+                    'original_label_text': token,
                     'clean_token': clean_tok,
                     'matched_name': matched_item['name'],
                     'display_name': details.get('display_name', matched_item['name']),
@@ -2230,6 +3726,12 @@ class IngredientAnalyzer:
                     'description': matched_item.get('description', ''),
                     'health_effects': matched_item.get('health_effects', ''),
                     'confidence': round(score, 1),
+                    'confidence_level': conf_level,
+                    'identification_status': id_status,
+                    'external_source': ext_src,
+                    'scientific_name': matched_item.get('scientific_name'),
+                    'constituents': [],
+                    'group_info': None,
                     'banned_status': matched_item.get('banned_status', False),
                     'ingredient_type': matched_item.get('ingredient_type', 'food'),
                     'recognition_status': status,
@@ -2246,7 +3748,7 @@ class IngredientAnalyzer:
                     'simple_status': details.get('simple_status', 'No specific concern identified'),
                     'simple_badge': details.get('simple_badge', 'success'),
                     'allergen_info': details['allergen_info'],
-                    'sources': details['sources'],
+                    'sources': details['sources'] if not ext_src else list(dict.fromkeys([ext_src] + (details['sources'] or []))),
                     'is_unrecognized': False,
                     'short_description': details.get('short_description', ''),
                     'safety_status': details.get('safety_status', 'No specific concern identified'),
@@ -2263,55 +3765,13 @@ class IngredientAnalyzer:
                 }
                 detected_list.append(info)
 
-                # Allergen from DB field
-                if info['allergen_type']:
-                    flagged_allergens.add(info['allergen_type'])
-
-                # Infer allergen from name/alias for common triggers
-                for allergen_label, keywords in self.COMMON_ALLERGENS.items():
-                    if any(kw in token.lower() or kw in matched_item['name'].lower()
-                           for kw in keywords):
-                        flagged_allergens.add(allergen_label)
-
-                # --- Personal Allergy / Diet Conflict Checking ---
-                item_tags = [t.strip().lower() for t in allergen_tag.split(',') if t.strip()]
-                user_allergy_roots = [a.rstrip('s').lower() for a in user_allergies_normalized]
-                for tag in item_tags:
-                    tag_root = tag.rstrip('s').lower()
-                    if tag in user_allergies_normalized or tag_root in user_allergy_roots or any(tag_root == a or a == tag_root for a in user_allergy_roots):
-                        conflict_msg = f"{matched_item['name']}: matches your selected {tag} allergy."
-                        if conflict_msg not in [c['message'] for c in personal_conflicts]:
-                            personal_conflicts.append({
-                                'ingredient': matched_item['name'],
-                                'type': 'allergy',
-                                'tag': tag,
-                                'message': conflict_msg
-                            })
-
-                for allergen_label, keywords in self.COMMON_ALLERGENS.items():
-                    label_root = allergen_label.lower().rstrip('s')
-                    if label_root in user_allergy_roots or allergen_label.lower() in user_allergies_normalized:
-                        if any(kw in token.lower() or kw in matched_item['name'].lower() for kw in keywords):
-                            conflict_msg = f"{matched_item['name']}: matches your selected {allergen_label} allergy."
-                            if conflict_msg not in [c['message'] for c in personal_conflicts]:
-                                personal_conflicts.append({
-                                    'ingredient': matched_item['name'],
-                                    'type': 'allergy',
-                                    'tag': allergen_label.lower(),
-                                    'message': conflict_msg
-                                })
-
-                if user_diet_normalized:
-                    item_diets = [d.strip().lower() for d in diet_flags.split(',') if d.strip()]
-                    if user_diet_normalized in item_diets:
-                        conflict_msg = f"{matched_item['name']}: conflicts with your {user_diet_normalized} diet."
-                        if conflict_msg not in [c['message'] for c in personal_conflicts]:
-                            personal_conflicts.append({
-                                'ingredient': matched_item['name'],
-                                'type': 'diet',
-                                'diet': user_diet_normalized,
-                                'message': conflict_msg
-                            })
+                self._apply_item_allergens_and_conflicts(
+                    matched_item,
+                    user_allergies_normalized,
+                    user_diet_normalized,
+                    flagged_allergens,
+                    personal_conflicts,
+                )
 
                 if safety == 'Caution':
                     caution_count += 1
@@ -2319,12 +3779,12 @@ class IngredientAnalyzer:
                     avoid_count += 1
                 elif safety == 'Harmful':
                     harmful_count += 1
+            elif status == 'OCR issue':
+                # Never treat raw OCR garbage or garbled nutrition strings as food ingredients
+                ocr_artifacts.append(token)
             else:
-                # Unmatched token — infer allergens from keywords
-                for allergen_label, keywords in self.COMMON_ALLERGENS.items():
-                    if any(kw in token.lower() for kw in keywords):
-                        flagged_allergens.add(allergen_label)
-
+                # Plausible ingredient term not matched to database -> 'Information unavailable'
+                # Do NOT auto-claim allergies from unverified OCR tokens!
                 details = build_ingredient_assessment(
                     None,
                     token,
@@ -2334,20 +3794,25 @@ class IngredientAnalyzer:
                 )
                 detected_list.append({
                     'raw_token': token,
+                    'original_label_text': token,
                     'clean_token': clean_tok,
-                    'matched_name': token,
-                    'display_name': token,
+                    'matched_name': 'Unrecognized ingredient',
+                    'display_name': 'Unrecognized ingredient',
                     'percentage': pct,
                     'e_number': None,
-                    'category': 'Uncategorized',
+                    'category': 'Unverified',
                     'safety_rating': 'Unknown',
                     'safety_level': 'Unknown',
                     'allergen_type': None,
                     'allergen_tag': '',
                     'diet_flags': '',
                     'description': details['simple_explanation'],
-                    'health_effects': 'Unverified substance.',
+                    'health_effects': 'Unverified ingredient.',
                     'confidence': 0.0,
+                    'confidence_level': 'Unresolved',
+                    'identification_status': 'Information unavailable',
+                    'constituents': [],
+                    'group_info': None,
                     'banned_status': False,
                     'ingredient_type': 'unverified',
                     'recognition_status': status,
@@ -2355,7 +3820,7 @@ class IngredientAnalyzer:
                     'what_it_does': details['what_it_does'],
                     'plain_explanation': details['plain_explanation'],
                     'simple_explanation': details['simple_explanation'],
-                    'common_uses': details.get('common_uses', 'N/A'),
+                    'common_uses': details.get('common_uses', 'Unverified'),
                     'known_safety_concerns': details['known_safety_concerns'],
                     'age_considerations': details['age_considerations'],
                     'child_assessment': details['child_assessment'],
@@ -2373,14 +3838,21 @@ class IngredientAnalyzer:
                     'children_suitability_status': details.get('children_suitability_status', 'Insufficient information to provide age-specific guidance'),
                     'children_suitability_badge': details.get('children_suitability_badge', 'secondary'),
                     'children_guidance': details.get('children_guidance', ''),
-                    'age_guidance_text': details.get('age_guidance_text', 'No specific minimum age established from the available information.'),
+                    'age_guidance_text': details.get('age_guidance_text', 'No specific minimum age established without ingredient verification.'),
                     'age_brackets': details.get('age_brackets', []),
-                    'choking_hazard': details.get('choking_hazard', False),
-                    'choking_hazard_note': details.get('choking_hazard_note', ''),
-                    'allergen_warning': details.get('allergen_warning', ''),
+                    'choking_hazard': False,
+                    'choking_hazard_note': '',
+                    'allergen_warning': '',
                 })
 
-        # Database Expansion Logging: record unverified or review-needed tokens
+        # Flag allergens explicitly declared in label's Contains section (only when clean text)
+        if sections.get('contains') and ocr_quality.get('is_reliable'):
+            contains_l = sections['contains'].lower()
+            for allergen_label, keywords in self.COMMON_ALLERGENS.items():
+                if any(re.search(rf'\b{re.escape(kw)}\b', contains_l) for kw in keywords):
+                    flagged_allergens.add(allergen_label)
+
+        # Database Expansion Logging: record genuinely unverified or review-needed ingredient tokens
         try:
             from flask import current_app
             if current_app:
@@ -2389,7 +3861,7 @@ class IngredientAnalyzer:
                 from datetime import datetime, timezone
                 for ing in detected_list:
                     rec_status = ing.get('recognition_status')
-                    if rec_status in ('Unidentified', 'Recognized — needs review', 'OCR issue'):
+                    if rec_status in ('Unidentified', 'Recognized — needs review'):
                         raw = ing.get('raw_token') or ''
                         clean = (ing.get('clean_token') or raw).strip()
                         if clean and len(clean) >= 2 and not clean.isdigit():
@@ -2404,7 +3876,7 @@ class IngredientAnalyzer:
                                     raw_token=raw[:250],
                                     clean_token=clean[:250],
                                     confidence=int(ing.get('confidence', 0)),
-                                    suggested_match=(ing.get('matched_name') or '')[:140],
+                                    suggested_match=(ing.get('matched_name') or '')[:140] if not ing.get('is_unrecognized') else '',
                                     status='pending',
                                     occurrence_count=1,
                                     first_seen=datetime.now(timezone.utc),
@@ -2428,14 +3900,36 @@ class IngredientAnalyzer:
             displayed_verdict = base_verdict
             displayed_badge = base_badge
 
-        # Evaluate child suitability, regular consumption, and label sections
+        # Evaluate child suitability, regular consumption, and nutrition
         child_suitability = evaluate_child_suitability(detected_list, raw_text)
         regular_consumption = evaluate_regular_consumption(detected_list, raw_text)
-
-        from app.services.ocr_service import OCRService
-        sections = OCRService.detect_sections(raw_text)
-
         unrecognized_count = sum(1 for i in detected_list if i.get('is_unrecognized'))
+        verified_count = len(detected_list) - unrecognized_count
+
+        # Update OCR quality if ALL candidate tokens were unreadable garbage
+        if ocr_artifacts and verified_count == 0 and unrecognized_count == 0:
+            ocr_quality = {
+                'is_reliable': False,
+                'status': 'ocr_failed',
+                'has_ingredients_section': bool(sections.get('ingredients')),
+                'has_nutrition_section': bool(sections.get('nutrition')),
+                'reason': 'The uploaded packaging image could not be reliably read. Filtered text did not contain valid ingredients.'
+            }
+
+        nutrition_facts = extract_nutrition_facts(raw_text)
+        rel_info = self.compute_reliability_and_breakdown(
+            detected_list=detected_list,
+            caution_count=caution_count,
+            avoid_count=avoid_count,
+            harmful_count=harmful_count,
+            unrecognized_count=unrecognized_count,
+            safety_score=safety_score,
+            nutrition_facts=nutrition_facts,
+            ocr_quality=ocr_quality,
+        )
+        is_score_reliable = rel_info['is_score_reliable']
+        score_explanation = rel_info['score_explanation']
+        score_breakdown = rel_info['score_breakdown']
 
         watch_outs = evaluate_watch_outs(
             detected_list=detected_list,
@@ -2455,26 +3949,57 @@ class IngredientAnalyzer:
             sections=sections
         )
 
+        child_age_groups_4 = generate_child_age_groups_4(
+            detected_list, raw_text, child_suitability.get('is_cosmetic', False)
+        )
+        structured_warnings = build_structured_warnings(
+            detected_list,
+            sorted(flagged_allergens),
+            raw_text,
+            unrecognized_count,
+            nutrition_facts=nutrition_facts,
+            sections=sections
+        )
+        recommendation_card = build_recommendation_card(
+            safety_score, displayed_verdict, detected_list, sorted(flagged_allergens), has_conflict
+        )
+        simple_verdict = build_simple_verdict(safety_score, has_conflict)
+        product_category = infer_product_category("", detected_list)
+
         return {
             'tokens': tokens,
             'detected_ingredients': detected_list,
+            'ocr_artifacts': ocr_artifacts,
+            'ocr_quality': ocr_quality,
             'flagged_allergens': sorted(flagged_allergens),
             'summary': displayed_verdict,
+            'verdict': displayed_verdict,
             'badge_class': displayed_badge,
             'base_verdict': base_verdict,
             'safety_score': safety_score,
+            'is_score_reliable': is_score_reliable,
+            'score_explanation': score_explanation,
+            'score_breakdown': score_breakdown,
             'has_conflict': has_conflict,
             'personal_conflicts': personal_conflicts,
             'user_allergies': list(user_allergies_normalized),
             'user_diet': user_diet_normalized,
             'child_suitability': child_suitability,
+            'child_age_groups_4': child_age_groups_4,
             'regular_consumption': regular_consumption,
             'watch_outs': watch_outs,
             'what_this_means_for_me': what_this_means_for_me,
             'sections': sections,
+            'verified_count': verified_count,
             'unrecognized_count': unrecognized_count,
+            'nutrition_facts': nutrition_facts,
+            'structured_warnings': structured_warnings,
+            'recommendation_card': recommendation_card,
+            'simple_verdict': simple_verdict,
+            'product_category': product_category,
             'stats': {
                 'total_detected': len(detected_list),
+                'verified_count': verified_count,
                 'caution_count': caution_count,
                 'avoid_count': avoid_count,
                 'harmful_count': harmful_count,
@@ -2482,7 +4007,7 @@ class IngredientAnalyzer:
                 'unrecognized_count': unrecognized_count,
                 'recognized_count': sum(1 for i in detected_list if i.get('recognition_status') == 'Recognized'),
                 'review_count': sum(1 for i in detected_list if i.get('recognition_status') == 'Recognized — needs review'),
-                'ocr_issue_count': sum(1 for i in detected_list if i.get('recognition_status') == 'OCR issue'),
+                'ocr_issue_count': len(ocr_artifacts),
             },
         }
 

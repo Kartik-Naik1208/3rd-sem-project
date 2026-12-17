@@ -1,617 +1,1374 @@
 {% extends "base.html" %}
 
-{% block title %}{{ product_name }} — Ingredient Safety & Children's Age Guidance — IngredientIQ{% endblock %}
+{% block title %}{{ product_name }} — Scan Results & Ingredient Safety — IngredientIQ{% endblock %}
+
+{% block body_class %}dashboard-view{% endblock %}
 
 {% block content %}
-<div class="container py-4 py-md-5">
-    <!-- Breadcrumb & Top Bar -->
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Dashboard</a></li>
-                <li class="breadcrumb-item"><a href="{{ url_for('main.scan') }}" class="text-decoration-none">Scan</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Results</li>
-            </ol>
-        </nav>
-        <div class="d-flex align-items-center gap-2">
-            <a href="{{ url_for('main.scan') }}" class="btn btn-outline-success btn-sm fw-semibold">
-                <i class="bi bi-camera me-1"></i>Scan Another Product
+<div class="dashboard-wrapper">
+    <!-- Left Navigation Sidebar (Desktop - Matching Reference Image) -->
+    <aside class="dashboard-sidebar d-none d-lg-flex">
+        <div>
+            <!-- Brand Logo -->
+            <a href="{{ url_for('main.index') }}" class="brand-header">
+                <i class="bi bi-shield-fill-check text-success fs-3"></i>
+                <span class="brand-text-white">Ingredient<span class="text-success">IQ</span></span>
             </a>
-            <a href="{{ url_for('main.history') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-clock-history me-1"></i>History
-            </a>
-            <button onclick="window.print()" class="btn btn-outline-dark btn-sm d-none d-md-inline-flex align-items-center gap-1">
-                <i class="bi bi-printer"></i>Print Results
-            </button>
-            {% if saved_scan %}
-            <a href="{{ url_for('main.export_report', scan_id=saved_scan.id) }}" class="btn btn-outline-danger btn-sm">
-                <i class="bi bi-file-earmark-pdf me-1"></i>PDF Report
-            </a>
-            {% endif %}
-        </div>
-    </div>
 
-    <!-- Historical Scan Banner (if saved scan) -->
-    {% if saved_scan %}
-    <div class="alert alert-primary bg-primary bg-opacity-10 border-primary border-opacity-25 rounded-4 shadow-sm p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" role="status">
-        <div class="d-flex align-items-center gap-2">
-            <i class="bi bi-shield-check fs-4 text-primary"></i>
-            <div>
-                <span class="fw-bold text-dark">Historical Scan #{{ saved_scan.id }}</span>
-                <span class="text-secondary small ms-2">
-                    <i class="bi bi-calendar3 me-1"></i>{{ saved_scan.scan_date.strftime('%B %d, %Y at %I:%M %p UTC') if saved_scan.scan_date else 'Recent' }}
-                </span>
-                {% if saved_scan.image_filename %}
-                <span class="badge bg-white text-dark border ms-2"><i class="bi bi-camera me-1 text-primary"></i>Image Scan</span>
-                {% else %}
-                <span class="badge bg-white text-secondary border ms-2"><i class="bi bi-textarea-t me-1"></i>Direct Text Scan</span>
+            <!-- Sidebar Navigation Links -->
+            <ul class="nav-list mt-3">
+                <li>
+                    <a href="{{ url_for('main.index') }}" class="sidebar-link">
+                        <i class="bi bi-house-door fs-5"></i>
+                        <span>Home</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('main.scan') }}" class="sidebar-link active">
+                        <i class="bi bi-camera fs-5"></i>
+                        <span>Scan Product</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('main.history') }}" class="sidebar-link">
+                        <i class="bi bi-clock-history fs-5"></i>
+                        <span>Scan History</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('main.history') }}" class="sidebar-link">
+                        <i class="bi bi-bookmark-heart fs-5"></i>
+                        <span>Saved Products</span>
+                    </a>
+                </li>
+                {% if current_user.is_authenticated and (current_user.is_admin or current_user.username == 'admin') %}
+                <li>
+                    <a href="{{ url_for('main.admin') }}" class="sidebar-link">
+                        <i class="bi bi-gear fs-5"></i>
+                        <span>Admin</span>
+                    </a>
+                </li>
+                {% endif %}
+                <li>
+                    <a href="{{ url_for('main.profile') }}" class="sidebar-link">
+                        <i class="bi bi-person fs-5"></i>
+                        <span>My Profile</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger-subtle">
+                        <i class="bi bi-box-arrow-right fs-5"></i>
+                        <span>Logout</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Cute Mascot Robot Box at Sidebar Bottom -->
+        <div class="mascot-card">
+            <div class="mascot-icon-wrapper">
+                <svg width="64" height="64" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Head -->
+                    <rect x="18" y="18" width="36" height="30" rx="12" fill="#E2E8F0" stroke="#0284C7" stroke-width="2.5"/>
+                    <!-- Antenna -->
+                    <line x1="36" y1="18" x2="36" y2="10" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="36" cy="9" r="4" fill="#38BDF8"/>
+                    <!-- Face Screen -->
+                    <rect x="23" y="24" width="26" height="18" rx="7" fill="#0F172A"/>
+                    <!-- Glowing Eyes -->
+                    <circle cx="30" cy="33" r="3.5" fill="#38BDF8"/>
+                    <circle cx="42" cy="33" r="3.5" fill="#38BDF8"/>
+                    <!-- Smile -->
+                    <path d="M33 37 Q36 40 39 37" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                    <!-- Ears/Headphones -->
+                    <rect x="13" y="27" width="5" height="12" rx="2.5" fill="#38BDF8"/>
+                    <rect x="54" y="27" width="5" height="12" rx="2.5" fill="#38BDF8"/>
+                    <!-- Body & Hands -->
+                    <path d="M22 49 C22 46, 50 46, 50 49 L52 64 C52 67, 20 67, 20 64 Z" fill="#E2E8F0" stroke="#0284C7" stroke-width="2"/>
+                    <!-- Leaf in Hand -->
+                    <path d="M50 50 C58 45, 62 48, 60 56 C53 58, 48 54, 50 50 Z" fill="#22C55E"/>
+                    <path d="M51 53 L58 48" stroke="#15803D" stroke-width="1.2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div class="fw-bold text-white fs-6 mb-0">Eat Smart.</div>
+            <div class="fw-bold text-success small">Live Healthy!</div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="dashboard-main">
+      <div class="dashboard-content-container">
+        <!-- Top Control Bar (Back to Home, Title, Download Report & User Profile) -->
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+            <div class="min-w-0">
+                <a href="{{ url_for('main.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 bg-white shadow-sm mb-2 text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Home
+                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 32px; height: 32px;">
+                        <i class="bi bi-check-lg fs-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="fw-bold text-dark mb-0 fs-3">Scan Results</h2>
+                        <span class="text-secondary small">Verified ingredient, child suitability, and nutrition analysis</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Right: Navigation Actions, Download Report & User Pill -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <a href="{{ url_for('main.scan') }}" class="btn btn-sm btn-outline-success rounded-pill px-3 py-2 fw-semibold shadow-sm bg-white">
+                    <i class="bi bi-camera me-1"></i>Scan Another Product
+                </a>
+                <a href="{{ url_for('main.history') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-2 fw-semibold shadow-sm bg-white">
+                    <i class="bi bi-clock-history me-1"></i>View Scan History
+                </a>
+                <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-dark rounded-pill px-3 py-2 fw-semibold shadow-sm bg-white d-none d-md-inline-flex align-items-center gap-1">
+                    <i class="bi bi-printer"></i>Print Results
+                </button>
+                {% if saved_scan %}
+                <a href="{{ url_for('main.export_report', scan_id=saved_scan.id) }}" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-semibold shadow-sm text-white">
+                    <i class="bi bi-download me-1"></i>Download Report
+                </a>
+                {% endif %}
+
+                {% if current_user.is_authenticated %}
+                <div class="d-flex align-items-center gap-2 bg-white px-3 py-1 rounded-pill shadow-sm border ms-1">
+                    <div class="user-avatar-badge">{{ current_user.username[:1].upper() }}</div>
+                    <span class="fw-semibold text-dark small">{{ current_user.username }}</span>
+                </div>
                 {% endif %}
             </div>
         </div>
-        <span class="badge bg-{{ analysis_result.badge_class }} fs-7 px-3 py-2 fw-semibold">
-            {{ analysis_result.summary }}
-        </span>
-    </div>
-    {% endif %}
 
-    <!-- 1. Header Hero Card: Product Name, Uploaded Image, Verdict & Score -->
-    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-        <div class="row g-4 align-items-center">
-            <!-- Uploaded Image / Thumbnail -->
-            <div class="col-md-3 col-sm-4 text-center">
-                {% if saved_scan and saved_scan.image_filename %}
-                <div class="position-relative d-inline-block rounded-4 p-2 bg-light border shadow-sm">
-                    <img src="{{ url_for('main.uploaded_file', filename=saved_scan.image_filename) }}" 
-                         alt="{{ product_name }}" 
-                         class="img-fluid rounded-3" 
-                         style="max-height: 180px; max-width: 100%; object-fit: contain;">
-                    <div class="position-absolute bottom-0 start-50 translate-middle-x mb-2">
-                        <span class="badge bg-dark bg-opacity-75 text-white small px-2 py-1">Scanned Label</span>
-                    </div>
-                </div>
-                {% else %}
-                <div class="p-4 bg-light rounded-4 border text-center text-muted">
-                    <i class="bi bi-upc-scan display-4 text-success d-block mb-2"></i>
-                    <span class="small fw-semibold text-secondary">Ingredient Label Analysis</span>
-                </div>
-                {% endif %}
-            </div>
+        <!-- Hidden accessibility anchor for dashboard breadcrumb compatibility -->
+        <a href="{{ url_for('main.index') }}" class="visually-hidden">Back to Dashboard</a>
 
-            <!-- Product Details & Summary -->
-            <div class="col-md-6 col-sm-8">
-                <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-                    <span class="badge bg-success bg-opacity-10 text-success border border-success fs-8">
-                        <i class="bi bi-check2-circle me-1"></i>IngredientIQ Verified Analysis
-                    </span>
-                    {% if analysis_result.has_conflict and analysis_result.base_verdict %}
-                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger fs-8">
-                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Personal Conflict Override
-                    </span>
-                    {% endif %}
-                </div>
-                <h2 class="fw-bold text-dark mb-1">{{ product_name }}</h2>
-                <p class="text-secondary small mb-3">
-                    Complete product ingredient breakdown, individual safety assessments, pediatric age guidance, and allergen screening.
-                </p>
-                <div class="d-flex flex-wrap gap-2 text-muted small">
-                    <div><i class="bi bi-clock me-1 text-primary"></i>Scanned: <strong>{{ saved_scan.scan_date.strftime('%b %d, %Y %I:%M %p') if saved_scan and saved_scan.scan_date else 'Just now' }}</strong></div>
-                    <span class="text-muted">•</span>
-                    <div><i class="bi bi-card-checklist me-1 text-success"></i>Ingredients: <strong>{{ analysis_result.detected_ingredients|length }} detected</strong></div>
+        <!-- Historical Scan Banner (When viewing a saved scan from history) -->
+        {% if saved_scan %}
+        <div class="alert alert-primary d-flex align-items-center justify-content-between flex-wrap gap-2 rounded-4 shadow-sm p-3 mb-4" role="status">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-clock-history fs-4 text-primary"></i>
+                <div>
+                    <span class="fw-bold">Historical Scan #{{ saved_scan.id }}</span>
+                    <span class="text-secondary small ms-2">Saved on {{ saved_scan.scan_date.strftime('%B %d, %Y at %I:%M %p UTC') if saved_scan.scan_date else 'Recently' }}</span>
                 </div>
             </div>
-
-            <!-- Overall Verdict & Safety Score Gauge -->
-            <div class="col-md-3 text-md-end text-center">
-                <div class="bg-light p-3 rounded-4 border shadow-sm d-inline-block text-center" style="min-width: 170px;">
-                    <span class="text-muted fw-semibold text-uppercase d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.5px;">Safety Score</span>
-                    <div class="display-5 fw-bold text-{{ analysis_result.badge_class }} lh-1 mb-1">
-                        {{ analysis_result.safety_score }}<span class="fs-6 text-muted">/100</span>
-                    </div>
-                    <span class="badge bg-{{ analysis_result.badge_class }} fs-8 px-2 py-1">
-                        {{ analysis_result.summary }}
-                    </span>
-                </div>
-            </div>
+            <span class="badge bg-primary rounded-pill px-3 py-1">Saved Scan</span>
         </div>
+        {% endif %}
 
-        <!-- 4 Metric Counters (Section 2) -->
-        <hr class="my-4 text-muted opacity-25">
-        <div class="row g-3 text-center">
-            <div class="col-6 col-md-3">
-                <div class="p-3 bg-light rounded-3 border h-100">
-                    <span class="text-secondary small d-block mb-1">Recognized Ingredients</span>
-                    <div class="fs-4 fw-bold text-success">
-                        {{ analysis_result.stats.recognized_count + analysis_result.stats.review_count if analysis_result.stats else (analysis_result.detected_ingredients|length - analysis_result.unrecognized_count) }}
-                        <span class="fs-7 text-muted fw-normal">/ {{ analysis_result.detected_ingredients|length }}</span>
-                    </div>
-                    <small class="text-muted" style="font-size: 0.72rem;">Indexed in database</small>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="p-3 bg-light rounded-3 border h-100">
-                    <span class="text-secondary small d-block mb-1">Requiring Attention</span>
-                    <div class="fs-4 fw-bold {% if (analysis_result.stats.caution_count + analysis_result.stats.harmful_count + analysis_result.stats.avoid_count) > 0 %}text-warning{% else %}text-success{% endif %}">
-                        {{ analysis_result.stats.caution_count + analysis_result.stats.harmful_count + analysis_result.stats.avoid_count if analysis_result.stats else 0 }}
-                    </div>
-                    <small class="text-muted" style="font-size: 0.72rem;">Caution or restricted items</small>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="p-3 bg-light rounded-3 border h-100">
-                    <span class="text-secondary small d-block mb-1">Declared Allergens</span>
-                    <div class="fs-4 fw-bold {% if analysis_result.flagged_allergens %}text-danger{% else %}text-success{% endif %}">
-                        {{ analysis_result.flagged_allergens|length }}
-                    </div>
-                    <small class="text-muted" style="font-size: 0.72rem;">{{ analysis_result.flagged_allergens|join(', ') if analysis_result.flagged_allergens else 'None flagged' }}</small>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="p-3 bg-light rounded-3 border h-100">
-                    <span class="text-secondary small d-block mb-1">Unidentified Tokens</span>
-                    <div class="fs-4 fw-bold {% if analysis_result.unrecognized_count > 0 %}text-secondary{% else %}text-success{% endif %}">
-                        {{ analysis_result.unrecognized_count }}
-                    </div>
-                    <small class="text-muted" style="font-size: 0.72rem;">Not yet indexed in database</small>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 2. Important Warnings & Alerts Section (Section 10) -->
-    {% if analysis_result.has_conflict or analysis_result.flagged_allergens or analysis_result.unrecognized_count > 0 or nut_choking_items or analysis_result.nut_choking_items or analysis_result.what_this_means_for_me.choking_hazards or analysis_result.what_this_means_for_me.age_restrictions %}
-    <div class="mb-4">
         <!-- Personal Allergy/Diet Conflict Red Banner -->
         {% if analysis_result.has_conflict %}
-        <div class="alert alert-danger shadow-sm rounded-4 p-4 mb-3 border-2 border-danger" role="alert">
+        <div class="alert alert-danger shadow-sm rounded-4 p-3 p-md-4 mb-4 border-2 border-danger" role="alert">
             <div class="d-flex align-items-center gap-2 mb-2">
                 <i class="bi bi-exclamation-octagon-fill fs-3 text-danger"></i>
                 <h5 class="alert-heading fw-bold mb-0 text-danger">Avoid — Personal Allergy/Diet Conflict</h5>
             </div>
-            <p class="mb-2 text-dark">One or more scanned ingredients directly conflict with your selected personal allergies or dietary preferences:</p>
-            <ul class="mb-2 ps-3 text-danger fw-semibold">
+            <p class="mb-2 text-dark small">One or more verified ingredients directly conflict with your selected personal allergies or dietary preferences:</p>
+            <ul class="mb-1 ps-3 text-danger fw-semibold small">
                 {% for conflict in analysis_result.personal_conflicts %}
                 <li class="mb-1">{{ conflict.message }}</li>
                 {% endfor %}
             </ul>
-            <small class="text-muted d-block border-top border-danger pt-2 mt-2">
-                <em>Notice: Personal allergy and dietary conflicts override the general safety verdict.</em>
-            </small>
         </div>
         {% endif %}
 
-        <!-- Declared Allergens Callout -->
-        {% if analysis_result.flagged_allergens %}
-        <div class="alert alert-warning border-warning bg-warning bg-opacity-10 rounded-4 p-3 mb-3 d-flex align-items-center gap-3">
-            <i class="bi bi-shield-exclamation fs-3 text-warning"></i>
-            <div>
-                <strong class="text-dark d-block">Major Food Allergens Detected:</strong>
-                <span class="text-dark">This product contains <strong>{{ analysis_result.flagged_allergens|join(', ') }}</strong>. Individuals with diagnosed allergies to these foods should strictly avoid this product.</span>
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- Choking Hazard Warning for Young Children -->
-        {% set display_choking_nuts = nut_choking_items if nut_choking_items is defined and nut_choking_items else (analysis_result.nut_choking_items if analysis_result.nut_choking_items is defined else []) %}
-        {% if display_choking_nuts %}
-        <div class="alert alert-danger bg-danger bg-opacity-10 border-danger rounded-4 p-3 mb-3 d-flex align-items-center gap-3">
-            <i class="bi bi-cone-striped fs-3 text-danger"></i>
-            <div>
-                <strong class="text-danger d-block"><i class="bi bi-exclamation-triangle-fill me-1"></i>Pediatric Choking Hazard Warning (Children Under 5):</strong>
-                <span class="text-dark">This product contains <strong>{{ display_choking_nuts|unique|join(', ') }}</strong>. Whole peanuts, tree nuts, and large firm chunks present a severe choking hazard for children under 5 years of age (AAP & NHS guidelines). Always offer nuts to infants and young toddlers in a smooth, finely ground paste or butter texture.</span>
+        <!-- Different Products Detected Warning -->
+        {% if analysis_result.product_mismatch and analysis_result.product_mismatch.detected %}
+        <div class="alert alert-warning shadow-sm rounded-4 p-3 p-md-4 mb-4 border-2 border-warning" role="alert">
+            <div class="d-flex align-items-start gap-3">
+                <i class="bi bi-exclamation-diamond-fill fs-3 text-warning flex-shrink-0"></i>
+                <div class="min-w-0 flex-grow-1">
+                    <h5 class="fw-bold text-dark mb-1">Different Products May Have Been Uploaded Together</h5>
+                    <p class="small text-dark mb-2">{{ analysis_result.product_mismatch.reason }}</p>
+                    <p class="small text-secondary mb-2">
+                        Please verify whether these photos belong to the same product. For separate products, scan each product in its own session so ingredients and nutrition are not mixed.
+                    </p>
+                    <a href="{{ url_for('main.scan') }}" class="btn btn-sm btn-warning fw-semibold rounded-pill px-3">
+                        <i class="bi bi-camera me-1"></i>Scan Each Product Separately
+                    </a>
+                </div>
             </div>
         </div>
         {% endif %}
 
-        <!-- Notice on Unverified Substances -->
-        {% if analysis_result.unrecognized_count and analysis_result.unrecognized_count > 0 %}
-        <div class="alert alert-secondary bg-light border rounded-4 p-3 mb-3 d-flex align-items-center gap-3">
-            <i class="bi bi-question-diamond-fill fs-3 text-secondary"></i>
-            <div class="small">
-                <strong class="text-dark">Notice on Unverified Ingredients:</strong> {{ analysis_result.unrecognized_count }} item(s) could not be matched to our verified food and additive registers. Unrecognized substances are marked with <em>Insufficient information</em> and are <strong>never assumed to be safe</strong>.
-                <div class="text-muted mt-1">Please inspect physical packaging label to verify accurate spelling and ingredients.</div>
+        <!-- Cross-Image Data Conflicts Alert -->
+        {% if analysis_result.nutrition_conflicts or analysis_result.metadata_conflicts %}
+        <div class="alert alert-info shadow-sm rounded-4 p-3 mb-4 border border-info" role="alert">
+            <div class="d-flex align-items-start gap-2">
+                <i class="bi bi-shuffle fs-5 text-info flex-shrink-0 mt-1"></i>
+                <div class="min-w-0">
+                    <h6 class="fw-bold text-dark mb-1">Conflicting Label Values Detected Across Uploaded Photos</h6>
+                    <ul class="small text-secondary mb-0 ps-3">
+                        {% for mc in analysis_result.metadata_conflicts %}
+                        <li>{{ mc.note }}</li>
+                        {% endfor %}
+                        {% for nc in analysis_result.nutrition_conflicts %}
+                        <li>{{ nc.note }} (Displaying clearer source: <strong>{{ nc.selected_value }}</strong> from {{ nc.selected_source }})</li>
+                        {% endfor %}
+                    </ul>
+                </div>
             </div>
         </div>
         {% endif %}
-    </div>
-    {% endif %}
 
-    <!-- 3. Overall Product Assessment: Two Summary Cards (Sections 6 & 7) -->
-    <div class="row g-4 mb-4">
-        <!-- Card 1: Is This Product Suitable for Children? (Section 6) -->
-        <div class="col-lg-6">
-            <div class="card h-100 border-0 shadow-sm rounded-4 p-4 border-start border-4 border-{{ analysis_result.child_suitability.badge_class }} bg-white">
-                <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-                    <div>
-                        <h5 class="fw-bold text-dark mb-0">
-                            <i class="bi bi-people-fill text-primary me-2"></i>Is This Product Suitable for Children?
-                        </h5>
-                        <small class="text-muted">Child Suitability assessment across growth stages</small>
-                    </div>
-                    <span class="badge bg-{{ analysis_result.child_suitability.badge_class }} fs-8 px-2 py-1 text-wrap text-end">
-                        {{ analysis_result.child_suitability.simple_status or analysis_result.child_suitability.status }}
-                    </span>
-                </div>
-                <p class="small text-secondary mb-3">{{ analysis_result.child_suitability.summary }}</p>
-
-                <!-- Dynamic Age-Group Guidance Table (Section 6) -->
-                <div class="mb-3">
-                    <h6 class="fw-bold text-dark small mb-2"><i class="bi bi-table me-1 text-primary"></i>Age-Group Guidance Breakdown:</h6>
-                    <div class="table-responsive">
-                        <table class="table table-sm table-bordered align-middle mb-0 small">
-                            <thead class="table-light">
-                                <tr>
-                                    <th style="width: 25%;">Age Group</th>
-                                    <th style="width: 30%;">Assessment</th>
-                                    <th>Pediatric Guidance & Rationale</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% if analysis_result.child_suitability.age_breakdown %}
-                                    {% for row in analysis_result.child_suitability.age_breakdown %}
-                                    <tr>
-                                        <td class="fw-bold text-dark">{{ row.age_group }}</td>
-                                        <td>
-                                            <span class="badge bg-{{ row.badge_class }} bg-opacity-10 text-{{ row.badge_class }} border border-{{ row.badge_class }} fs-9">
-                                                {{ row.assessment }}
-                                            </span>
-                                        </td>
-                                        <td class="text-secondary">{{ row.guidance }}</td>
-                                    </tr>
-                                    {% endfor %}
-                                {% else %}
-                                    <tr>
-                                        <td class="fw-bold text-dark">Under 6 months</td>
-                                        <td><span class="badge bg-danger fs-9">Unsuitable</span></td>
-                                        <td class="text-secondary">Exclusive breastfeeding or infant formula recommended by WHO/AAP.</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold text-dark">6–12 months</td>
-                                        <td><span class="badge bg-warning fs-9">Caution</span></td>
-                                        <td class="text-secondary">Ensure age-appropriate pureed texture; avoid added salt/sugar and honey.</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold text-dark">1–2 years</td>
-                                        <td><span class="badge bg-success fs-9">Suitable</span></td>
-                                        <td class="text-secondary">Assess whole-nut choking risks and avoid added sugars (AAP).</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold text-dark">2–5 years</td>
-                                        <td><span class="badge bg-success fs-9">Suitable</span></td>
-                                        <td class="text-secondary">Supervise chewing for nuts/seeds; limit synthetic dyes and free sugars.</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold text-dark">5–12 years</td>
-                                        <td><span class="badge bg-success fs-9">Suitable</span></td>
-                                        <td class="text-secondary">Suitable for school-age diet; check sensitivities to artificial colors.</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-bold text-dark">Teenagers</td>
-                                        <td><span class="badge bg-success fs-9">Suitable</span></td>
-                                        <td class="text-secondary">Appropriate within a varied adolescent diet; check personal allergies.</td>
-                                    </tr>
-                                {% endif %}
-                            </tbody>
-                        </table>
+        <!-- Graceful OCR Recovery / Re-upload Banner (Shown when OCR text was unreadable or failed) -->
+        {% if not analysis_result.ocr_quality.is_reliable or analysis_result.ocr_failed_images or analysis_result.detected_ingredients|length == 0 %}
+        <div class="dashboard-card p-4 mb-4 border border-warning bg-warning bg-opacity-10" role="alert">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-7">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="bg-warning text-dark rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
+                            <i class="bi bi-camera-fill fs-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h5 class="fw-bold text-dark mb-1">Ingredient list could not be reliably read</h5>
+                            <p class="text-secondary small mb-2">
+                                {{ analysis_result.ocr_quality.reason or 'The uploaded image did not yield a clear ingredient list. Unreadable packaging text was excluded so it is never mistaken for food ingredients.' }}
+                            </p>
+                            <div class="text-secondary small">
+                                <strong>Tips for better accuracy:</strong> Hold the camera steady over the <em>Ingredients</em> section in bright light, keep the surface flat, and avoid glare.
+                            </div>
+                        </div>
                     </div>
                 </div>
-
-                <div class="text-muted fst-italic mt-auto pt-2 border-top" style="font-size: 0.7rem;">
-                    <strong>Disclaimer:</strong> {{ analysis_result.child_suitability.disclaimer }}
+                <div class="col-lg-5">
+                    <form action="{{ url_for('main.scan') }}" method="POST" enctype="multipart/form-data" class="bg-white p-3 rounded-3 border shadow-sm">
+                        <input type="hidden" name="product_name" value="{{ product_name }}">
+                        <label for="retryLabelImage" class="form-label small fw-bold text-dark mb-1">
+                            <i class="bi bi-upload me-1 text-success"></i>Upload a clearer photo of the ingredient label:
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input type="file" class="form-control" id="retryLabelImage" name="label_image" accept="image/*" multiple required>
+                            <button type="submit" class="btn btn-success fw-semibold">
+                                <i class="bi bi-arrow-repeat me-1"></i>Re-scan
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
+        {% endif %}
 
-        <!-- Card 2: Is It Suitable for Regular Consumption? (Section 7) -->
-        <div class="col-lg-6">
-            <div class="card h-100 border-0 shadow-sm rounded-4 p-4 border-start border-4 border-{{ analysis_result.regular_consumption.badge_class }} bg-white">
-                <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-                    <div>
-                        <h5 class="fw-bold text-dark mb-0">
-                            <i class="bi bi-calendar-check-fill text-success me-2"></i>Can I consume or use this product regularly?
-                        </h5>
-                        <small class="text-muted">Regular Consumption assessment for routine dietary frequency and lifestyle wellness</small>
+        <!-- 1. TOP ROW: PRODUCT OVERVIEW & HEALTH SCORE (CSS Grid) -->
+        <div class="overview-top-grid">
+            <!-- Card 1: Product Overview -->
+            <div class="dashboard-card p-3 p-xl-4 d-flex flex-column justify-content-between">
+                <div class="d-flex align-items-start gap-3 flex-wrap flex-sm-nowrap">
+                    <!-- Product Thumbnail (Proper Aspect Ratio, Zero Stretching) -->
+                    {% if saved_scan and saved_scan.image_filename %}
+                    <div class="product-thumb-box">
+                        <img src="{{ url_for('main.uploaded_file', filename=saved_scan.image_filename) }}"
+                             alt="{{ product_name }}">
                     </div>
-                    <span class="badge bg-{{ analysis_result.regular_consumption.badge_class }} fs-8 px-2 py-1 text-wrap text-end">
-                        {{ analysis_result.regular_consumption.simple_status or analysis_result.regular_consumption.status }}
-                    </span>
-                </div>
-                <p class="small text-secondary mb-3">{{ analysis_result.regular_consumption.summary }}</p>
-
-                <h6 class="fw-bold text-dark small mb-2"><i class="bi bi-card-checklist me-1 text-success"></i>Key Nutritional & Additive Factors:</h6>
-                <ul class="small ps-3 text-secondary mb-3">
-                    {% for factor in analysis_result.regular_consumption.key_factors %}
-                    <li class="mb-1">{{ factor }}</li>
-                    {% endfor %}
-                </ul>
-
-                {% if analysis_result.regular_consumption.suggestions %}
-                <h6 class="fw-bold text-dark small mb-1"><i class="bi bi-lightbulb me-1 text-warning"></i>Healthy Living Suggestions:</h6>
-                <ul class="small ps-3 text-secondary mb-3">
-                    {% for sug in analysis_result.regular_consumption.suggestions %}
-                    <li class="mb-1">{{ sug }}</li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
-
-                <div class="text-muted fst-italic mt-auto pt-2 border-top" style="font-size: 0.7rem;">
-                    <strong>Disclaimer:</strong> {{ analysis_result.regular_consumption.limitations_note }}
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Packaging Sections Detected (If any) -->
-    {% if analysis_result.sections and (analysis_result.sections.may_contain or analysis_result.sections.contains or analysis_result.sections.warnings or analysis_result.sections.nutrition) %}
-    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-        <h6 class="fw-bold text-dark mb-3">
-            <i class="bi bi-upc text-primary me-2"></i>Packaging Statements & Advisory Warnings Detected
-        </h6>
-        <div class="row g-3">
-            {% if analysis_result.sections.contains %}
-            <div class="col-md-6">
-                <div class="p-3 bg-light rounded-3 border h-100">
-                    <strong class="text-dark small d-block mb-1"><i class="bi bi-check-circle text-primary me-1"></i>Declared Ingredients / Contains:</strong>
-                    <span class="small text-secondary">{{ analysis_result.sections.contains }}</span>
-                </div>
-            </div>
-            {% endif %}
-            {% if analysis_result.sections.may_contain %}
-            <div class="col-md-6">
-                <div class="p-3 bg-warning bg-opacity-10 border border-warning rounded-3 h-100">
-                    <strong class="text-dark small d-block mb-1"><i class="bi bi-exclamation-triangle text-warning me-1"></i>Cross-Contamination ("May Contain"):</strong>
-                    <span class="small text-dark">{{ analysis_result.sections.may_contain }}</span>
-                </div>
-            </div>
-            {% endif %}
-            {% if analysis_result.sections.warnings %}
-            <div class="col-md-6">
-                <div class="p-3 bg-danger bg-opacity-10 border border-danger rounded-3 h-100">
-                    <strong class="text-dark small d-block mb-1"><i class="bi bi-shield-exclamation text-danger me-1"></i>Manufacturer Warnings:</strong>
-                    <span class="small text-dark">{{ analysis_result.sections.warnings }}</span>
-                </div>
-            </div>
-            {% endif %}
-            {% if analysis_result.sections.nutrition %}
-            <div class="col-md-6">
-                <div class="p-3 bg-light rounded-3 border h-100">
-                    <strong class="text-dark small d-block mb-1"><i class="bi bi-heart-pulse text-info me-1"></i>Nutrition Facts Preview:</strong>
-                    <span class="small text-secondary">{{ analysis_result.sections.nutrition }}</span>
-                </div>
-            </div>
-            {% endif %}
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- 4. Complete Ingredient Breakdown (Sections 3, 4, 5, 8, 9) -->
-    <div class="mb-4">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-            <div>
-                <h4 class="fw-bold text-dark mb-0">
-                    <i class="bi bi-card-list text-primary me-2"></i>Complete Identified Ingredients Breakdown
-                </h4>
-                <p class="text-secondary small mb-0">
-                    Every ingredient listed individually in label sequence with short 2–3 line descriptions, safety ratings, and children's age suitability.
-                </p>
-            </div>
-            <div class="badge bg-light text-dark border px-3 py-2 fs-7">
-                <span id="ingredientSearchCount">{{ analysis_result.detected_ingredients|length }}</span> ingredients detected
-            </div>
-        </div>
-
-        <!-- Live Search & Filter Toolbar -->
-        <div class="card border-0 bg-light rounded-4 p-3 mb-3 border">
-            <div class="row g-2 align-items-center">
-                <div class="col-md-6">
-                    <div class="input-group">
-                        <span class="input-group-text bg-white border-end-0 text-muted">
-                            <i class="bi bi-search"></i>
-                        </span>
-                        <input type="text" class="form-control border-start-0" id="ingredientSearchInput" 
-                               placeholder="Type to search ingredients, E-numbers, or categories (e.g. Peanut, E330, Wheat)...">
+                    {% else %}
+                    <div class="product-thumb-box flex-column text-muted">
+                        <i class="bi bi-box-seam fs-2 text-success"></i>
+                        <span style="font-size: 0.7rem;" class="fw-semibold text-secondary mt-1">Packaged</span>
                     </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="d-flex flex-wrap gap-1 justify-content-md-end">
-                        <button type="button" class="btn btn-sm btn-dark ingredient-filter-pill active" data-filter="all">All</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary ingredient-filter-pill" data-filter="no specific concern identified">Safe</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary ingredient-filter-pill" data-filter="caution">Caution</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary ingredient-filter-pill" data-filter="potential concern">Concern</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary ingredient-filter-pill" data-filter="insufficient information">Unverified</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+                    {% endif %}
 
-        <!-- No Results Alert -->
-        <div id="noIngredientResults" class="alert alert-info d-none text-center rounded-3 p-3 mb-3">
-            <i class="bi bi-search me-1"></i>No ingredients matching your search query. Try another keyword or clear the search field.
-        </div>
-
-        <!-- Individual Ingredient Cards List -->
-        <div class="d-flex flex-column gap-3" id="ingredientEntriesContainer">
-            {% for ing in analysis_result.detected_ingredients %}
-            <div class="card border-0 rounded-4 shadow-sm p-3 p-md-4 border-start border-4 border-{{ ing.safety_status_badge or ing.simple_badge or 'secondary' }} ingredient-entry-item bg-white"
-                 data-search-text="{{ ing.display_name or ing.matched_name }} {{ ing.raw_token }} {{ ing.e_number or '' }} {{ ing.category }} {{ ing.short_description or ing.what_it_does }} {{ ing.safety_status or '' }}"
-                 data-status-filter="{{ (ing.safety_status or ing.simple_status or 'insufficient information')|lower }}">
-                
-                <!-- Card Header: Canonical Name, Raw Label Text, Category, Percentage -->
-                <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-2">
-                    <div>
-                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                            <h5 class="fw-bold text-dark mb-0 fs-5">
-                                {{ ing.matched_name or ing.display_name }}
-                            </h5>
-
-                            <!-- Recognition Status Pill -->
-                            {% if ing.recognition_status == 'Recognized' %}
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success fs-8">
-                                <i class="bi bi-check-circle-fill me-1"></i>Recognized
-                            </span>
-                            {% elif ing.recognition_status == 'Recognized — needs review' %}
-                            <span class="badge bg-info bg-opacity-10 text-info border border-info fs-8">
-                                <i class="bi bi-exclamation-circle me-1"></i>Recognized — needs review
-                            </span>
-                            {% elif ing.recognition_status == 'OCR issue' %}
-                            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning fs-8">
-                                <i class="bi bi-eye-slash me-1"></i>OCR issue
-                            </span>
-                            {% else %}
-                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary fs-8">
-                                <i class="bi bi-question-circle me-1"></i>Unidentified
+                    <!-- Product Information -->
+                    <div class="min-w-0 flex-grow-1">
+                        <h3 class="product-title-text text-dark mb-1">{{ product_name }}</h3>
+                        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                            {% if analysis_result.unified_metadata and analysis_result.unified_metadata.brand %}
+                            <span class="badge bg-dark bg-opacity-10 text-dark border rounded-pill px-3 py-1 fs-8">
+                                <i class="bi bi-tag-fill me-1"></i>{{ analysis_result.unified_metadata.brand }}
                             </span>
                             {% endif %}
-
-                            <!-- Food vs Additive Pill -->
-                            {% if ing.ingredient_type == 'food' %}
-                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary fs-8">
-                                <i class="bi bi-egg-fried me-1"></i>Food Ingredient
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1 fs-8">
+                                <i class="bi bi-basket2-fill me-1"></i>{{ analysis_result.product_category or 'Food Product' }}
                             </span>
-                            {% elif ing.ingredient_type == 'additive' %}
-                            <span class="badge bg-secondary bg-opacity-10 text-dark border fs-8">
-                                <i class="bi bi-flask me-1"></i>Food Additive
+                            {% if analysis_result.unified_metadata and analysis_result.unified_metadata.net_weight %}
+                            <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fs-8">
+                                Net: {{ analysis_result.unified_metadata.net_weight }}
                             </span>
                             {% endif %}
-
-                            <!-- Category -->
-                            <span class="badge bg-light text-secondary border fs-8">{{ ing.category }}</span>
-
-                            <!-- Declared Percentage if present -->
-                            {% if ing.percentage %}
-                            <span class="badge bg-dark text-white fs-8">{{ ing.percentage }}</span>
+                            <span class="text-secondary small">
+                                <i class="bi bi-calendar3 me-1"></i>{{ saved_scan.scan_date.strftime('%b %d, %Y') if saved_scan and saved_scan.scan_date else 'Today' }}
+                            </span>
+                            {% if analysis_result.image_filenames %}
+                            <span class="badge bg-light text-dark border rounded-pill px-2 py-1 fs-8">
+                                <i class="bi bi-images me-1 text-primary"></i>{{ analysis_result.image_filenames|length }} image{{ 's' if analysis_result.image_filenames|length != 1 else '' }}
+                            </span>
                             {% endif %}
                         </div>
 
-                        <!-- Original Label Name Extracted -->
-                        {% if ing.raw_token and ing.raw_token != ing.matched_name %}
-                        <div class="text-muted small">
-                            <i class="bi bi-tag me-1"></i>Original label text: <em>"{{ ing.raw_token }}"</em>
-                            {% if ing.confidence and ing.confidence > 0 %}
-                            <span class="ms-1 text-secondary">(Match Confidence: {{ ing.confidence }}%)</span>
+                        <!-- Verified vs Unverified Counts -->
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-3 py-1 fs-8">
+                                <i class="bi bi-check-circle-fill me-1"></i>{{ analysis_result.verified_count }} Verified Ingredients
+                            </span>
+                            <span class="badge {% if analysis_result.unrecognized_count > 0 %}bg-warning bg-opacity-10 text-dark border border-warning{% else %}bg-light text-secondary border{% endif %} rounded-pill px-3 py-1 fs-8">
+                                <i class="bi bi-question-circle me-1"></i>{{ analysis_result.unrecognized_count }} Unverified Ingredients
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Health Score -->
+            <div class="dashboard-card p-3 p-xl-4 d-flex flex-column justify-content-between">
+                {% set is_reliable = analysis_result.is_score_reliable %}
+                {% set score_num = analysis_result.safety_score|int %}
+
+                {% if is_reliable %}
+                <div class="health-score-layout">
+                    <!-- Circular Progress Gauge -->
+                    <div class="score-gauge-container">
+                        {% set circ = 263.89 %}
+                        {% set dashoffset = circ - (circ * score_num / 100) %}
+                        <svg class="score-gauge-svg" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle class="score-gauge-bg" cx="50" cy="50" r="42"></circle>
+                            <circle class="score-gauge-fill" cx="50" cy="50" r="42"
+                                    stroke="{% if score_num >= 75 %}#22C55E{% elif score_num >= 50 %}#F59E0B{% else %}#EF4444{% endif %}"
+                                    stroke-dasharray="{{ circ }}"
+                                    stroke-dashoffset="{{ dashoffset }}"></circle>
+                        </svg>
+                        <div class="score-gauge-number">
+                            <span class="score-gauge-value">{{ score_num }}</span>
+                            <span class="score-gauge-denom">/100</span>
+                        </div>
+                    </div>
+
+                    <div class="min-w-0 flex-grow-1">
+                        <span class="text-muted fw-bold text-uppercase fs-8 d-block mb-1">Health Score</span>
+                        <span class="badge bg-{{ analysis_result.simple_verdict.badge_class }} rounded-pill px-3 py-1 fw-bold fs-7 mb-2 d-inline-flex align-items-center gap-1" title="Assessment: {{ analysis_result.verdict }}">
+                            <i class="bi {{ analysis_result.simple_verdict.icon }}"></i>
+                            {{ analysis_result.simple_verdict.title }}
+                        </span>
+                        <span class="visually-hidden">Rating: {{ analysis_result.verdict }}</span>
+                        <p class="text-secondary small mb-0">{{ analysis_result.simple_verdict.sentence }}</p>
+                    </div>
+                </div>
+                {% else %}
+                <div class="health-score-layout">
+                    <div class="score-unavailable-icon-box">
+                        <i class="bi bi-clipboard-x fs-2"></i>
+                    </div>
+                    <div class="min-w-0 flex-grow-1">
+                        <span class="text-muted fw-bold text-uppercase fs-8 d-block mb-1">Health Score</span>
+                        <span class="badge bg-secondary rounded-pill px-3 py-1 fw-bold fs-7 mb-2 d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-info-circle"></i> Score unavailable
+                        </span>
+                        <p class="text-secondary small mb-1">{{ analysis_result.score_explanation }}</p>
+                        {% if analysis_result.score_breakdown and analysis_result.score_breakdown.missing_data_reasons %}
+                        <ul class="text-muted fs-8 ps-3 mb-0">
+                            {% for reason in analysis_result.score_breakdown.missing_data_reasons %}
+                            <li>{{ reason }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Scoring Methodology & Breakdown Toggle -->
+                {% if analysis_result.score_breakdown %}
+                <div class="mt-3 pt-2 border-top">
+                    <a href="#scoreBreakdownCollapse" data-bs-toggle="collapse" class="text-primary fs-8 text-decoration-none fw-semibold d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-sliders"></i> Scoring Methodology &amp; Factors <i class="bi bi-chevron-down"></i>
+                    </a>
+                    <div class="collapse mt-2" id="scoreBreakdownCollapse">
+                        <div class="p-3 bg-light rounded-3 fs-8 border">
+                            <p class="text-secondary mb-2">{{ analysis_result.score_breakdown.methodology }}</p>
+                            {% if is_reliable %}
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-secondary">Base Score:</span>
+                                <strong class="text-dark">100 pts</strong>
+                            </div>
+                            {% if analysis_result.score_breakdown.caution_deductions > 0 %}
+                            <div class="d-flex justify-content-between mb-1 text-warning">
+                                <span>Caution Additives:</span>
+                                <strong>-{{ analysis_result.score_breakdown.caution_deductions }} pts</strong>
+                            </div>
+                            {% endif %}
+                            {% if analysis_result.score_breakdown.harmful_deductions > 0 %}
+                            <div class="d-flex justify-content-between mb-1 text-danger">
+                                <span>Harmful Substances:</span>
+                                <strong>-{{ analysis_result.score_breakdown.harmful_deductions }} pts</strong>
+                            </div>
+                            {% endif %}
+                            {% if analysis_result.score_breakdown.unverified_deductions > 0 %}
+                            <div class="d-flex justify-content-between mb-1 text-secondary">
+                                <span>Unrecognized Ingredients:</span>
+                                <strong>-{{ analysis_result.score_breakdown.unverified_deductions }} pts</strong>
+                            </div>
+                            {% endif %}
+                            <div class="d-flex justify-content-between pt-1 border-top fw-bold text-dark">
+                                <span>Final Score:</span>
+                                <span>{{ score_num }}/100</span>
+                            </div>
+                            {% else %}
+                            <div class="text-muted fst-italic">No arbitrary score generated because required verified data is incomplete.</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 2. ROW 2: DEDICATED FULL-WIDTH CHILD AGE SUITABILITY SECTION -->
+        <div class="dashboard-card p-3 p-xl-4 mb-4">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fs-4">👶</span>
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0 fs-5">Is This Safe for Your Child?</h5>
+                        <span class="text-secondary small">Age-specific guidance across infants, toddlers, school-age children, and teens</span>
+                    </div>
+                </div>
+                <a href="#pediatricAgeAccordion" data-bs-toggle="collapse" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                    Full 6-Bracket Guidance <i class="bi bi-chevron-down ms-1"></i>
+                </a>
+            </div>
+
+            <!-- 4 Responsive Equal-Width Cards via CSS Grid (4 cols desktop, 2 tablet, 1 mobile) -->
+            <div class="child-age-grid">
+                {% for grp in analysis_result.child_age_groups_4 %}
+                <div class="age-group-pill-card"
+                     style="background-color: {% if grp.badge_class == 'success' %}#ECFDF5{% elif grp.badge_class == 'danger' %}#FEF2F2{% elif grp.badge_class == 'secondary' %}#F3F4F6{% else %}#FFFBEB{% endif %};">
+                    <div class="d-flex align-items-center justify-content-between w-100 gap-2">
+                        <span class="fw-bold text-dark fs-6">{{ grp.age_group }}</span>
+                        <div class="age-status-icon-circle"
+                             style="background-color: {% if grp.badge_class == 'success' %}#16A34A{% elif grp.badge_class == 'danger' %}#DC2626{% elif grp.badge_class == 'secondary' %}#64748B{% else %}#D97706{% endif %};">
+                            <i class="bi {{ grp.icon }}"></i>
+                        </div>
+                    </div>
+                    <span class="badge rounded-pill px-2 py-1 fs-8 fw-semibold {% if grp.badge_class == 'success' %}bg-success text-white{% elif grp.badge_class == 'danger' %}bg-danger text-white{% elif grp.badge_class == 'secondary' %}bg-secondary text-white{% else %}bg-warning text-dark{% endif %}">
+                        {{ grp.status }}
+                    </span>
+                    <p class="age-group-explanation-text mb-0">{{ grp.why }}</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="text-muted fs-8 mt-3 pt-2 border-top d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <span><i class="bi bi-shield-check text-success me-1"></i>Guidance based on WHO, AAP, CDC, and EFSA pediatric nutrition standards.</span>
+                <span>{{ analysis_result.child_suitability.simple_status }}</span>
+            </div>
+        </div>
+
+        <!-- Collapsible Detailed 6-Bracket Pediatric Table -->
+        <div class="collapse mb-4" id="pediatricAgeAccordion">
+            <div class="dashboard-card p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h6 class="fw-bold text-dark mb-0">
+                        <i class="bi bi-journal-medical text-primary me-2"></i>Comprehensive Pediatric Age-Group Guidance (AAP / WHO / EFSA)
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-toggle="collapse" data-bs-target="#pediatricAgeAccordion" aria-label="Close"></button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 18%;">Age Group</th>
+                                <th style="width: 24%;">Assessment</th>
+                                <th>Pediatric Guidance &amp; Rationale</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in analysis_result.child_suitability.age_breakdown %}
+                            <tr>
+                                <td class="fw-bold text-dark">{{ row.age_group }}</td>
+                                <td>
+                                    <span class="badge bg-{{ row.badge_class }} bg-opacity-10 text-{{ row.badge_class }} border border-{{ row.badge_class }} fs-8">
+                                        {{ row.assessment }}
+                                    </span>
+                                </td>
+                                <td class="text-secondary">{{ row.guidance }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <small class="text-muted d-block mt-2">
+                    <em>Disclaimer: {{ analysis_result.child_suitability.disclaimer }}</em>
+                </small>
+            </div>
+        </div>
+
+        <!-- 3. ROW 3: FULL-WIDTH INGREDIENTS ANALYSIS SECTION (Desktop Table + Expandable Details + Mobile Cards) -->
+        <div class="dashboard-card p-3 p-xl-4 mb-4">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fs-4">🧪</span>
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0 fs-5">Ingredients Analysis</h5>
+                        <span class="text-secondary small">Click any ingredient row to expand benefits, safety, child guidance, and sources</span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#ingredientsDetailModal">
+                    Full Printable Modal <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </div>
+
+            <!-- Live Search & Status Filter Pills -->
+            <div class="row g-2 align-items-center mb-3">
+                <div class="col-md-5">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control bg-light border-start-0" id="ingredientSearchInput" placeholder="Search ingredients, E-numbers, or functions...">
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <div class="d-flex flex-wrap gap-1 justify-content-md-end">
+                        <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 ingredient-filter-pill active" data-filter="all">All</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 ingredient-filter-pill" data-filter="safe">Safe</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 ingredient-filter-pill" data-filter="caution">Caution</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 ingredient-filter-pill" data-filter="concern">Avoid / Concern</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 ingredient-filter-pill" data-filter="insufficient information">Unverified</button>
+                    </div>
+                </div>
+            </div>
+
+            {% if analysis_result.detected_ingredients %}
+            <!-- Desktop & Tablet Full-Width Table (>= 768px) -->
+            <div class="d-none d-md-block ingredient-table-wrap">
+                <table class="ingredient-dashboard-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 24%;">Ingredient</th>
+                            <th style="width: 14%;">Status</th>
+                            <th style="width: 30%;">What It Does</th>
+                            <th style="width: 12%;">Safety</th>
+                            <th style="width: 12%;">Children</th>
+                            <th style="width: 8%; text-align: right;">Info</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ingredientEntriesContainer">
+                        {% for ing in analysis_result.detected_ingredients %}
+                        {% set row_id = 'ingDetailRow_' ~ loop.index %}
+                        <tr class="ingredient-entry-item ingredient-expand-trigger"
+                            data-detail-row="{{ row_id }}"
+                            data-detail-target="{{ row_id }}"
+                            data-search-text="{{ ing.display_name or ing.matched_name }} {{ ing.raw_token }} {{ ing.e_number or '' }} {{ ing.category }} {{ ing.short_description }}"
+                            data-status-filter="{{ (ing.safety_status_simple or ing.safety_status or 'insufficient information')|lower }}"
+                            aria-expanded="false"
+                            style="cursor: pointer;">
+                            <td>
+                                {% if ing.is_unrecognized or ing.recognition_status in ['Unidentified', 'OCR issue'] %}
+                                    <span class="fw-bold text-secondary d-block">Unrecognized ingredient</span>
+                                    {% if ing.raw_token %}
+                                    <span class="badge bg-light text-secondary border fs-9 mt-1">Label text: {{ ing.raw_token }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="fw-bold text-dark d-block">{{ ing.matched_name or ing.display_name }}</span>
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        {% if ing.e_number %}
+                                        <span class="badge bg-secondary text-white fs-9">{{ ing.e_number }}</span>
+                                        {% endif %}
+                                        <span class="badge bg-light text-secondary border fs-9">{{ ing.category }}</span>
+                                        {% if ing.raw_token and ing.raw_token|lower != (ing.matched_name or '')|lower %}
+                                        <span class="badge bg-light text-muted border fs-9">Label: {{ ing.raw_token }}</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if ing.constituents %}
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        {% for sub in ing.constituents[:4] %}
+                                        <span class="badge {% if sub.is_verified %}bg-success bg-opacity-10 text-success border border-success border-opacity-25{% else %}bg-light text-secondary border{% endif %} fs-9">
+                                            {{ sub.name }}{% if sub.percentage %} ({{ sub.percentage }}){% endif %}
+                                        </span>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set id_stat = ing.identification_status or '' %}
+                                {% if ing.is_unrecognized %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary fs-9">{{ id_stat or 'Information unavailable' }}</span>
+                                {% elif id_stat == 'Ingredient group' %}
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary fs-9">Ingredient group</span>
+                                {% elif id_stat == 'Compound ingredient' %}
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary fs-9">Compound ingredient</span>
+                                {% elif id_stat == 'Partially identified ingredient' or ing.recognition_status == 'Recognized — needs review' %}
+                                <span class="badge bg-info bg-opacity-10 text-info border border-info fs-9">Partially identified</span>
+                                {% elif ing.external_source %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success fs-9" title="{{ id_stat }}">Identified (External)</span>
+                                {% else %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success fs-9">Verified</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-secondary">
+                                {{ ing.what_it_does or ing.short_description or 'Information unavailable' }}
+                            </td>
+                            <td>
+                                {% if ing.safety_status_badge == 'success' or ing.safety_status_simple == 'Safe' %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-2 py-1 fs-8">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Safe
+                                </span>
+                                {% elif ing.safety_status_badge == 'warning' or ing.safety_status_simple == 'Caution' %}
+                                <span class="badge bg-warning bg-opacity-10 text-dark border border-warning rounded-pill px-2 py-1 fs-8">
+                                    <i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i>Caution
+                                </span>
+                                {% elif ing.safety_status_badge == 'danger' or ing.safety_status_simple == 'Avoid' %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-2 py-1 fs-8">
+                                    <i class="bi bi-x-circle-fill me-1"></i>Avoid
+                                </span>
+                                {% else %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary rounded-pill px-2 py-1 fs-8">
+                                    <i class="bi bi-question-circle me-1"></i>Insufficient information
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-semibold small">
+                                {% if ing.is_unrecognized %}
+                                <span class="text-secondary">Unverified</span>
+                                {% elif ing.choking_hazard %}
+                                <span class="text-danger">5+ yrs (Paste &lt;5)</span>
+                                {% elif 'avoid under 12 months' in ing.age_guidance_text.lower() %}
+                                <span class="text-danger">12m+ only</span>
+                                {% elif ing.child_can_consume == 'No' %}
+                                <span class="text-danger">Limit / Avoid</span>
+                                {% elif ing.child_can_consume == 'Caution' %}
+                                <span class="text-warning">Caution</span>
+                                {% else %}
+                                <span class="text-success">Suitable</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: right;">
+                                <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-1 fs-8" aria-label="Toggle ingredient details">
+                                    <i class="bi bi-chevron-down expand-chevron"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <!-- Inline Expandable Ingredient Details Panel -->
+                        <tr id="{{ row_id }}" class="d-none ingredient-expand-panel">
+                            <td colspan="6" class="p-3">
+                                <div class="ingredient-detail-grid">
+                                    <div class="ingredient-detail-box">
+                                        <strong class="text-dark d-block mb-1"><i class="bi bi-info-circle text-primary me-1"></i>What It Is</strong>
+                                        <span class="text-secondary">{{ ing.what_it_is or ing.plain_explanation or ing.short_description }}</span>
+                                        {% if ing.constituents %}
+                                        <div class="mt-2 pt-2 border-top">
+                                            <strong class="text-dark fs-9 d-block mb-1">Parsed Sub-Ingredients / Constituents:</strong>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                {% for sub in ing.constituents %}
+                                                <span class="badge {% if sub.is_verified %}bg-success bg-opacity-10 text-success border{% else %}bg-light text-secondary border{% endif %} fs-9">
+                                                    {{ sub.name }} ({{ sub.status }})
+                                                </span>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="ingredient-detail-box">
+                                        <strong class="text-dark d-block mb-1"><i class="bi bi-gear text-success me-1"></i>Why It Is Used</strong>
+                                        <span class="text-secondary">{{ ing.why_used or ing.what_it_does }}</span>
+                                    </div>
+                                    <div class="ingredient-detail-box">
+                                        <strong class="text-dark d-block mb-1"><i class="bi bi-heart-pulse text-danger me-1"></i>Benefits &amp; Concerns</strong>
+                                        <div class="text-secondary mb-1"><strong>Benefits:</strong> {{ ing.potential_benefits or 'Information unavailable.' }}</div>
+                                        <div class="text-secondary"><strong>Concerns:</strong> {{ ing.possible_concerns or ing.known_safety_concerns }}</div>
+                                    </div>
+                                    <div class="ingredient-detail-box">
+                                        <strong class="text-dark d-block mb-1"><i class="bi bi-shield-check text-success me-1"></i>Safety Profile</strong>
+                                        <span class="text-secondary">{{ ing.safety_short_explanation or ing.safety_status }}</span>
+                                    </div>
+                                    <div class="ingredient-detail-box">
+                                        <strong class="text-dark d-block mb-1"><i class="bi bi-people text-primary me-1"></i>Child Suitability</strong>
+                                        <div class="text-secondary">{{ ing.children_guidance }}</div>
+                                        <div class="text-muted fs-9 mt-1">{{ ing.age_guidance_text }}</div>
+                                    </div>
+                                    <div class="ingredient-detail-box">
+                                        <strong class="text-dark d-block mb-1"><i class="bi bi-journal-text text-secondary me-1"></i>Allergens &amp; Sources</strong>
+                                        <div class="text-secondary mb-1"><strong>Allergen:</strong> {{ ing.allergen_info or 'None identified' }}</div>
+                                        <div class="text-muted fs-9"><strong>Reference:</strong> {{ (ing.sources|join(', ')) if ing.sources else 'FSSAI / Codex Alimentarius' }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Stacked Ingredient Cards (Screens < 768px) -->
+            <div class="d-md-none" id="ingredientMobileList">
+                {% for ing in analysis_result.detected_ingredients %}
+                {% set mob_id = 'ingMobileDetail_' ~ loop.index %}
+                <div class="ingredient-mobile-card"
+                     data-detail-row="{{ mob_id }}"
+                     data-search-text="{{ ing.display_name or ing.matched_name }} {{ ing.raw_token }} {{ ing.e_number or '' }} {{ ing.category }} {{ ing.short_description }}"
+                     data-status-filter="{{ (ing.safety_status_simple or ing.safety_status or 'insufficient information')|lower }}">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                        <div class="min-w-0">
+                            {% if ing.is_unrecognized or ing.recognition_status in ['Unidentified', 'OCR issue'] %}
+                                <h6 class="fw-bold text-secondary mb-1 fs-6">Unrecognized ingredient</h6>
+                                {% if ing.raw_token %}
+                                <span class="badge bg-light text-secondary border fs-9">Label text: {{ ing.raw_token }}</span>
+                                {% endif %}
+                            {% else %}
+                                <h6 class="fw-bold text-dark mb-1 fs-6">{{ ing.matched_name or ing.display_name }}</h6>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% if ing.e_number %}
+                                    <span class="badge bg-secondary text-white fs-9">{{ ing.e_number }}</span>
+                                    {% endif %}
+                                    <span class="badge bg-light text-secondary border fs-9">{{ ing.category }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="flex-shrink-0">
+                            {% if ing.safety_status_badge == 'success' or ing.safety_status_simple == 'Safe' %}
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-2 py-1 fs-8">Safe</span>
+                            {% elif ing.safety_status_badge == 'warning' or ing.safety_status_simple == 'Caution' %}
+                            <span class="badge bg-warning bg-opacity-10 text-dark border border-warning rounded-pill px-2 py-1 fs-8">Caution</span>
+                            {% elif ing.safety_status_badge == 'danger' or ing.safety_status_simple == 'Avoid' %}
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-2 py-1 fs-8">Avoid</span>
+                            {% else %}
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary rounded-pill px-2 py-1 fs-8">Insufficient information</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <p class="text-secondary small mb-2">{{ ing.what_it_does or ing.short_description }}</p>
+
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top fs-8">
+                        <span class="text-muted">
+                            Child: <strong class="text-dark">{{ 'Unverified' if ing.is_unrecognized else ('5+ yrs' if ing.choking_hazard else ('12m+ only' if 'avoid under 12 months' in ing.age_guidance_text.lower() else ing.child_can_consume)) }}</strong>
+                        </span>
+                        <button type="button" class="btn btn-link btn-sm text-primary p-0 text-decoration-none fw-semibold ingredient-expand-trigger"
+                                data-detail-target="{{ mob_id }}" aria-expanded="false">
+                            Details <i class="bi bi-chevron-down expand-chevron"></i>
+                        </button>
+                    </div>
+
+                    <!-- Expandable Mobile Detail Panel -->
+                    <div id="{{ mob_id }}" class="d-none mt-3 pt-2 border-top small">
+                        <div class="mb-2"><strong>What it is:</strong> <span class="text-secondary">{{ ing.what_it_is or ing.plain_explanation }}</span></div>
+                        <div class="mb-2"><strong>Why it is used:</strong> <span class="text-secondary">{{ ing.why_used or ing.what_it_does }}</span></div>
+                        <div class="mb-2"><strong>Benefits:</strong> <span class="text-secondary">{{ ing.potential_benefits }}</span></div>
+                        <div class="mb-2"><strong>Concerns:</strong> <span class="text-secondary">{{ ing.possible_concerns }}</span></div>
+                        <div class="mb-2"><strong>Child guidance:</strong> <span class="text-secondary">{{ ing.children_guidance }}</span></div>
+                        <div class="mb-1"><strong>Allergen info:</strong> <span class="text-secondary">{{ ing.allergen_info }}</span></div>
+                        <div class="text-muted fs-9"><strong>Source:</strong> {{ (ing.sources|join(', ')) if ing.sources else 'FSSAI / Codex' }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-4 bg-light rounded-4 text-center">
+                <i class="bi bi-search fs-2 text-secondary d-block mb-2"></i>
+                <strong class="text-dark d-block mb-1">No identifiable ingredients found</strong>
+                <span class="text-secondary small">Upload a sharper picture focused squarely on the Ingredients section or paste the ingredient list directly.</span>
+            </div>
+            {% endif %}
+
+            <div id="noIngredientResults" class="alert alert-info d-none text-center rounded-3 p-2 my-2 small">
+                No matching ingredients found for your filter.
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top text-muted fs-8">
+                <span>Showing <strong id="ingredientSearchCount">{{ analysis_result.detected_ingredients|length }}</strong> ingredient item(s)</span>
+                <span>Click any row to view detailed evidence &amp; safety citations</span>
+            </div>
+        </div>
+
+        {% macro regular_consumption_card(extra_cls='') %}
+        <div class="dashboard-card p-4 {{ extra_cls }}">
+            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                <h6 class="fw-bold text-dark mb-0 fs-6">
+                    <i class="bi bi-calendar2-check-fill text-success me-2"></i>Can I consume or use this product regularly?
+                </h6>
+                <span class="badge bg-{{ analysis_result.regular_consumption.badge_class }} rounded-pill px-3 py-1 fs-8">
+                    {{ analysis_result.regular_consumption.simple_status or analysis_result.regular_consumption.status }}
+                </span>
+            </div>
+            <p class="small text-secondary mb-3">{{ analysis_result.regular_consumption.summary }}</p>
+
+            <strong class="text-dark small d-block mb-2">Key Nutritional & Additive Factors:</strong>
+            <ul class="small text-secondary ps-3 mb-0">
+                {% for factor in analysis_result.regular_consumption.key_factors %}
+                <li class="mb-1">{{ factor }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endmacro %}
+
+        {% set left_needs_fill = (not analysis_result.nutrition_facts.is_available or analysis_result.nutrition_facts.present_count <= 2) and (analysis_result.structured_warnings|length >= 2) %}
+        {% set right_needs_fill = (not left_needs_fill) and (analysis_result.structured_warnings|length <= 1) and (analysis_result.nutrition_facts.is_available and analysis_result.nutrition_facts.present_count >= 5) %}
+
+        <!-- 4. ROW 4: NUTRITION FACTS & IMPORTANT WARNINGS (Adaptive Balanced CSS Grid) -->
+        <div class="nutr-warn-grid">
+            <!-- Left Column Stack: Nutrition Facts (+ Regular Consumption when warnings column is taller) -->
+            <div class="nutr-warn-stack">
+            <div class="dashboard-card p-3 p-xl-4">
+                <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fs-4">🍴</span>
+                        <h5 class="fw-bold text-dark mb-0 fs-5">Nutrition Facts</h5>
+                    </div>
+                    {% if analysis_result.nutrition_facts.is_available %}
+                    <span class="badge bg-light text-dark border rounded-pill px-3 py-1 fs-8">
+                        {{ analysis_result.nutrition_facts.basis }}{% if analysis_result.nutrition_facts.has_per_serving and analysis_result.nutrition_facts.basis != 'per serving' %} + per serving{% endif %}
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if analysis_result.nutrition_facts.is_available and analysis_result.nutrition_facts.present_count > 0 %}
+                    {% if analysis_result.mixed_basis_warning %}
+                    <div class="alert alert-warning py-1 px-2 small mb-2">{{ analysis_result.mixed_basis_warning }}</div>
+                    {% endif %}
+                    {% if analysis_result.nutrition_facts.serving_size and analysis_result.nutrition_facts.serving_size != 'Not specified' %}
+                    <small class="text-muted d-block mb-3">Serving size: <strong>{{ analysis_result.nutrition_facts.serving_size }}</strong></small>
+                    {% endif %}
+
+                    <div class="nutrition-list mt-2">
+                        {% for n in analysis_result.nutrition_facts['items'] %}
+                        {% if n.is_present %}
+                        <div class="nutrition-row-item">
+                            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                <div class="d-flex align-items-center gap-2 min-w-0">
+                                    <i class="bi {{ n.icon }} text-{{ n.color }} fs-7 flex-shrink-0"></i>
+                                    <span class="small fw-semibold text-dark">{{ n.name }}</span>
+                                    {% if n.source_images %}
+                                    <span class="badge bg-light text-secondary border fs-9" title="Extracted from {{ n.source_images|join(', ') }}">
+                                        {{ n.source_images|join(', ') }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    <span class="small fw-bold text-dark">{{ n.value }}</span>
+                                    {% if n.per_serving %}
+                                    <span class="text-muted fs-8">({{ n.per_serving }} / serving)</span>
+                                    {% endif %}
+                                    {% if n.is_high %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger fs-9">High</span>
+                                    {% elif n.level_badge == 'Low' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success fs-9">Low</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="text-muted fs-8 mt-1">{{ n.desc }}</div>
+                            {% if n.percent > 0 %}
+                            <div class="nutrition-progress-track">
+                                <div class="nutrition-progress-fill bg-{{ n.color }}" style="width: {{ n.percent }}%;"></div>
+                            </div>
                             {% endif %}
                         </div>
                         {% endif %}
+                        {% endfor %}
                     </div>
+                {% else %}
+                    <!-- Clean Unavailable State (No repeated "Not available" rows) -->
+                    <div class="text-center py-4 px-3 bg-light rounded-4 mt-2">
+                        <div class="bg-white rounded-circle d-inline-flex align-items-center justify-content-center p-3 mb-2 shadow-sm border">
+                            <i class="bi bi-card-text fs-3 text-secondary"></i>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1">Nutrition information unavailable</h6>
+                        <p class="text-muted small mb-0">
+                            {{ analysis_result.nutrition_facts.unavailable_reason or 'The nutrition label could not be reliably extracted or verified from this scan. Please inspect the physical packaging.' }}
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+            {% if left_needs_fill %}
+            {{ regular_consumption_card() }}
+            {% endif %}
+            </div>
 
-                    <!-- Safety Status Pill on Right Header -->
-                    <div>
-                        <span class="badge bg-{{ ing.safety_status_badge or ing.simple_badge or 'secondary' }} fs-7 px-3 py-2 fw-semibold">
-                            <i class="bi bi-shield-fill me-1"></i>{{ ing.safety_status or ing.simple_status }}
-                        </span>
+            <!-- Right Column Stack: Important Warnings -->
+            <div class="nutr-warn-stack">
+            <div class="dashboard-card p-3 p-xl-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fs-4">⚠️</span>
+                        <h5 class="fw-bold text-danger mb-0 fs-5">Important Warnings</h5>
+                    </div>
+                    {% if analysis_result.structured_warnings %}
+                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-2 py-1 fs-8">
+                        {{ analysis_result.structured_warnings|length }} Alert(s)
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if analysis_result.structured_warnings %}
+                    <div class="d-flex flex-column gap-2">
+                        {% for w in analysis_result.structured_warnings %}
+                        <div class="warning-panel-card"
+                             style="background-color: {% if w.severity == 'danger' %}#FEF2F2{% elif w.severity == 'warning' %}#FFFBEB{% elif w.severity == 'secondary' %}#F8FAFC{% else %}#EFF6FF{% endif %};">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="warning-icon-badge" style="background-color: {{ w.badge_color }};">
+                                    <i class="bi {{ w.icon }}"></i>
+                                </div>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-1">
+                                        <strong class="text-dark small fw-bold">{{ w.title }}</strong>
+                                        {% if w.category %}
+                                        <span class="badge bg-white text-secondary border fs-9">{{ w.category }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-secondary small mb-1 lh-sm">{{ w.why_it_matters }}</p>
+                                    {% if w.who_cautious %}
+                                    <div class="text-secondary fs-8 mb-1">
+                                        <strong>Who should be cautious:</strong> {{ w.who_cautious }}
+                                    </div>
+                                    {% endif %}
+                                    <div class="text-dark fw-semibold fs-8 p-1 px-2 rounded-2 bg-white border d-inline-block mt-1">
+                                        <i class="bi bi-check-circle me-1 text-success"></i>{{ w.what_to_do }}
+                                    </div>
+                                    {% if w.source %}
+                                    <div class="text-muted fs-9 mt-1">Evidence: {{ w.source }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="p-4 bg-light rounded-4 text-center">
+                        <i class="bi bi-shield-check fs-1 text-success d-block mb-2"></i>
+                        <strong class="text-dark d-block mb-1">No Verified High-Priority Warnings</strong>
+                        <span class="text-secondary small">No confirmed allergens, high-risk additives, or excess sugar/sodium flags were triggered from verified data.</span>
+                    </div>
+                {% endif %}
+            </div>
+            {% if right_needs_fill %}
+            {{ regular_consumption_card() }}
+            {% endif %}
+            </div>
+        </div>
+
+        <!-- 5. BOTTOM ROW: OUR RECOMMENDATION CARD -->
+        {% set rec_card = analysis_result.recommendation_card %}
+        {% set rec_status = rec_card.status or 'regular' %}
+        {% set rec_border_color = '#22C55E' if rec_status == 'regular' else ('#F59E0B' if rec_status == 'warning' else ('#64748B' if rec_status == 'insufficient' else '#EF4444')) %}
+        {% set rec_bg_gradient = 'linear-gradient(to right, #FFFFFF 0%, #F0FDF4 100%)' if rec_status == 'regular' else ('linear-gradient(to right, #FFFFFF 0%, #FFFBEB 100%)' if rec_status == 'warning' else ('linear-gradient(to right, #FFFFFF 0%, #F8FAFC 100%)' if rec_status == 'insufficient' else 'linear-gradient(to right, #FFFFFF 0%, #FEF2F2 100%)')) %}
+        {% set rec_text_color = 'text-success' if rec_status == 'regular' else ('text-warning' if rec_status == 'warning' else ('text-secondary' if rec_status == 'insufficient' else 'text-danger')) %}
+        {% set rec_icon_class = 'bi-check-circle-fill text-success' if rec_status == 'regular' else ('bi-exclamation-triangle-fill text-warning' if rec_status == 'warning' else ('bi-question-circle-fill text-secondary' if rec_status == 'insufficient' else 'bi-x-circle-fill text-danger')) %}
+
+        <div class="dashboard-card p-4 mb-4" style="background: {{ rec_bg_gradient }}; border-left: 6px solid {{ rec_border_color }} !important;">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="fs-4 text-warning">⭐</span>
+                <h5 class="fw-bold text-dark mb-0 fs-5">Our Recommendation</h5>
+            </div>
+
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-7 col-md-8">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi {{ rec_icon_class }} fs-3"></i>
+                        <h4 class="fw-bold {{ rec_text_color }} mb-0 fs-5">{{ rec_card.title }}</h4>
+                    </div>
+                    <p class="text-dark small mb-2">{{ rec_card.explanation }}</p>
+                    <div class="text-secondary fs-8">
+                        <strong>Who should be cautious:</strong> {{ rec_card.who_cautious }}
                     </div>
                 </div>
 
-                <!-- 1. Description: Strictly 2-3 Short Lines (Section 3) -->
-                <div class="mb-3">
-                    <p class="text-secondary small mb-0 lh-base">
-                        {{ ing.short_description or ing.plain_explanation or ing.simple_explanation }}
+                <div class="col-lg-5 col-md-4">
+                    <strong class="text-dark small d-block mb-2">Practical Next Steps:</strong>
+                    {% for tip in rec_card.quick_tips %}
+                    <div class="tip-check-item">
+                        <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"></i>
+                        <span class="text-secondary small">{{ tip }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. REGULAR CONSUMPTION DETAILED CARD (Rendered here when columns are already balanced) -->
+        {% if not left_needs_fill and not right_needs_fill %}
+        {{ regular_consumption_card('mb-4') }}
+        {% endif %}
+
+        <!-- 6B. BETTER PRODUCT ALTERNATIVES & SIDE-BY-SIDE COMPARISON -->
+        {% set rec_init = initial_recommendations or {} %}
+        {% set rec_cat = rec_init.get('category', {}) %}
+        {% set rec_scanned = rec_init.get('scanned_product', {}) %}
+        <section id="betterAlternativesSection"
+                 class="dashboard-card p-4 mb-4"
+                 data-scan-id="{{ saved_scan.id if saved_scan else '' }}"
+                 data-initial-status="{{ rec_init.get('status', 'deferred_fetch') }}">
+            <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <h5 class="fw-bold text-dark mb-0">
+                            <i class="bi bi-arrow-left-right text-success me-2"></i>Alternative Products
+                        </h5>
+                        <span id="altCategoryBadge" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1">
+                            {{ rec_cat.get('display_name', analysis_result.product_category or 'Food Product') }}
+                        </span>
+                        {% if rec_cat.get('confidence') %}
+                        <span id="altCategoryConfidence" class="badge bg-light text-secondary border rounded-pill px-2 py-1 fs-9">
+                            {{ (rec_cat.get('confidence', 0) * 100)|int }}% category match
+                        </span>
+                        {% else %}
+                        <span id="altCategoryConfidence" class="badge bg-light text-secondary border rounded-pill px-2 py-1 fs-9 d-none"></span>
+                        {% endif %}
+                    </div>
+                    <p class="text-secondary small mb-0" id="altCategoryReason">
+                        {{ rec_cat.get('reason') or 'Comparing real products in the same food category on a standardized per 100g / 100ml basis.' }}
                     </p>
                 </div>
 
-                <!-- 2. Dual Assessment Grid: Safety Assessment Box & Children's Suitability Box -->
-                <div class="row g-3 mb-2">
-                    <!-- Safety Assessment Box (Section 4) -->
-                    <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 border h-100 border-start border-3 border-{{ ing.safety_status_badge or ing.simple_badge or 'secondary' }}">
-                            <div class="d-flex align-items-center justify-content-between mb-1">
-                                <strong class="text-dark small"><i class="bi bi-shield-check text-success me-1"></i>Safety Assessment:</strong>
-                                <span class="badge bg-{{ ing.safety_status_badge or ing.simple_badge or 'secondary' }} fs-9">
-                                    {{ ing.safety_status or ing.simple_status }}
-                                </span>
-                            </div>
-                            <span class="small text-secondary d-block">
-                                {{ ing.safety_short_explanation or ing.known_safety_concerns or 'No specific toxicity concerns identified under standard dietary intake levels.' }}
-                            </span>
-                        </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap no-print">
+                    <label for="altCategorySelect" class="small text-secondary fw-semibold mb-0">Category:</label>
+                    <select id="altCategorySelect" class="form-select form-select-sm" style="width: auto; min-width: 190px;">
+                        <option value="">Auto-detected ({{ rec_cat.get('display_name', 'Select') }})</option>
+                        {% for opt in (category_options or []) %}
+                        <option value="{{ opt.key }}" {% if rec_cat.get('category_key') == opt.key %}selected{% endif %}>
+                            {{ opt.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <button type="button" id="altRefreshBtn" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Filters & Personalization Toolbar -->
+            <div class="alternatives-toolbar mb-3 no-print">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div class="d-flex flex-wrap align-items-center gap-1" id="altFocusFilterGroup" role="group" aria-label="Nutritional focus filters">
+                        <button type="button" class="btn btn-sm btn-dark rounded-pill alt-focus-pill active" data-focus="">All Options</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill alt-focus-pill" data-focus="lower_sugar">Lower Sugar</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill alt-focus-pill" data-focus="lower_sodium">Lower Sodium</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill alt-focus-pill" data-focus="higher_protein">Higher Protein</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill alt-focus-pill" data-focus="higher_fibre">Higher Fibre</button>
                     </div>
 
-                    <!-- "Can Children Have This?" Section (Section 5) -->
-                    <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 border h-100 border-start border-3 border-{{ ing.children_suitability_badge or 'primary' }}">
+                    <div class="d-flex align-items-center gap-2">
+                        <label for="altDietSelect" class="small text-secondary fw-semibold mb-0">Diet:</label>
+                        <select id="altDietSelect" class="form-select form-select-sm" style="width: auto;">
+                            <option value="" {% if not user_diet %}selected{% endif %}>All Diets</option>
+                            <option value="vegetarian" {% if user_diet|lower == 'vegetarian' %}selected{% endif %}>Verified Vegetarian</option>
+                            <option value="vegan" {% if user_diet|lower == 'vegan' %}selected{% endif %}>Verified Vegan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top border-secondary border-opacity-10">
+                    <span class="small text-secondary fw-semibold me-1">Exclude Allergens:</span>
+                    {% for allergen_opt in ['Gluten', 'Milk', 'Peanuts', 'Nuts', 'Soy', 'Eggs'] %}
+                    <label class="form-check form-check-inline mb-0 small d-inline-flex align-items-center gap-1 bg-white border rounded-pill px-2 py-1">
+                        <input type="checkbox"
+                               class="form-check-input m-0 alt-allergen-checkbox"
+                               value="{{ allergen_opt|lower }}"
+                               {% if allergen_opt|lower in (user_allergies or [])|map('lower')|list %}checked{% endif %}>
+                        <span>{{ allergen_opt }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Healthy-Product vs Healthier-Alternative Mode Guidance -->
+            <div id="altModeBanner" class="alert {% if rec_init.get('is_scanned_healthy') %}alert-success{% else %}alert-light border{% endif %} py-2 px-3 small mb-3 {% if not rec_init.get('mode_banner') %}d-none{% endif %}">
+                <i class="bi {% if rec_init.get('is_scanned_healthy') %}bi-check-circle-fill text-success{% else %}bi-stars text-primary{% endif %} me-1"></i>
+                <span id="altModeBannerText">{{ rec_init.get('mode_banner') or '' }}</span>
+            </div>
+
+            <!-- Scanned Nutrition Normalization Note / Status Alerts -->
+            <div id="altServingNote" class="alert alert-info py-2 px-3 small mb-3 {% if not rec_scanned.get('serving_note') %}d-none{% endif %}">
+                <i class="bi bi-info-circle-fill me-1"></i>
+                <span id="altServingNoteText">{{ rec_scanned.get('serving_note') or '' }}</span>
+            </div>
+
+            <div id="altStatusBanner" class="alert alert-light border py-2 px-3 small mb-3 {% if rec_init.get('status') not in ['needs_category_confirmation', 'api_error', 'no_alternatives', 'not_applicable'] %}d-none{% endif %}">
+                <span id="altStatusBannerText">{{ rec_init.get('error_message') or rec_init.get('notice') or '' }}</span>
+                <button type="button" id="altRetryInlineBtn" class="btn btn-sm btn-outline-primary ms-2 d-none">Try Again</button>
+            </div>
+
+            <div id="altLoadingState" class="text-center py-4 {% if rec_init.get('status') != 'deferred_fetch' %}d-none{% endif %}">
+                <div class="spinner-border text-success spinner-border-sm me-2" role="status"></div>
+                <span class="small text-secondary fw-semibold">Fetching real category alternatives from Open Food Facts &amp; normalizing nutrition to per 100g/100ml...</span>
+            </div>
+
+            <!-- Categorized Highlight Strip -->
+            <div id="altCategoryBuckets" class="alternatives-bucket-grid mb-3 {% if not rec_init.get('categorized_picks') %}d-none{% endif %}"></div>
+
+            <!-- Alternative Product Cards Grid -->
+            <div id="alternativesGrid" class="alternatives-grid">
+                {% for alt in (rec_init.get('alternatives') or [])[:6] %}
+                <article class="alternative-card" data-alt-id="{{ alt.id }}">
+                    <div>
+                        <div class="d-flex gap-3 align-items-start mb-2">
+                            <div class="alternative-thumb">
+                                {% if alt.image_url %}
+                                <img src="{{ alt.image_url }}" alt="{{ alt.name }}" loading="lazy">
+                                {% else %}
+                                <i class="bi bi-box-seam text-muted fs-4"></i>
+                                {% endif %}
+                            </div>
+                            <div class="min-w-0 flex-grow-1">
+                                {% if alt.badges %}
+                                <div class="d-flex flex-wrap gap-1 mb-1">
+                                    {% for b in alt.badges[:2] %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 fs-9">{{ b }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <h6 class="fw-bold text-dark mb-0 text-truncate" title="{{ alt.name }}">{{ alt.name }}</h6>
+                                <small class="text-secondary d-block">{{ alt.brand }} &middot; {{ alt.category_name }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                        <span class="small fw-semibold text-success">
+                            {% if alt.recommendation_score is not none %}Score: {{ alt.recommendation_score }}/100{% else %}Score unavailable{% endif %}
+                        </span>
+                        <small class="text-muted">{{ alt.source }}</small>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+
+            <!-- Side-by-Side Product Comparison Section -->
+            <div id="comparisonSection" class="mt-4 pt-3 border-top {% if not rec_init.get('alternatives') %}d-none{% endif %}">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <h6 class="fw-bold text-dark mb-0">
+                            <i class="bi bi-layout-split text-primary me-2"></i>Compare Products Side by Side
+                        </h6>
+                        <small class="text-secondary">
+                            Comparing your scanned product against selected alternatives (<span id="cmpBasisLabel">{{ rec_scanned.get('basis', 'per 100g') }}</span>).
+                        </small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 no-print">
+                        <span class="small text-secondary" id="cmpSelectionCounter"></span>
+                        <button type="button" id="cmpClearBtn" class="btn btn-sm btn-outline-secondary rounded-pill">Reset Selection</button>
+                    </div>
+                </div>
+                <div id="comparisonTableContainer" class="comparison-table-wrap custom-scrollbar"></div>
+            </div>
+        </section>
+
+        <!-- 6C. UPLOADED IMAGES & PER-IMAGE EXTRACTION TRACEABILITY -->
+        {% if analysis_result.image_results or (analysis_result.image_filenames and analysis_result.image_filenames|length > 0) %}
+        <div class="dashboard-card p-4 mb-4">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <h6 class="fw-bold text-dark mb-0 fs-6">
+                    <i class="bi bi-images text-primary me-2"></i>Uploaded Packaging Images ({{ (analysis_result.image_results|length) or (analysis_result.image_filenames|length) }})
+                </h6>
+                <span class="small text-secondary">Combined into one unified analysis session</span>
+            </div>
+            <div class="scan-photos-grid">
+                {% if analysis_result.image_results %}
+                    {% for img_res in analysis_result.image_results %}
+                    <div class="scan-photo-card">
+                        {% if img_res.saved_filename or img_res.filename %}
+                        <a href="{{ url_for('main.uploaded_file', filename=(img_res.saved_filename or img_res.filename)) }}" target="_blank" title="Open full image">
+                            <img src="{{ url_for('main.uploaded_file', filename=(img_res.saved_filename or img_res.filename)) }}" alt="{{ img_res.filename }}">
+                        </a>
+                        {% endif %}
+                        <div class="d-flex align-items-center justify-content-between gap-1">
+                            <span class="fw-bold small text-dark text-truncate" title="{{ img_res.filename }}">Photo {{ img_res.index }}</span>
+                            {% if img_res.status == 'processed' %}
+                            <span class="badge bg-success-subtle text-success fs-9">Processed</span>
+                            {% elif img_res.status == 'partial' %}
+                            <span class="badge bg-warning-subtle text-dark fs-9">Partial</span>
+                            {% elif img_res.status == 'duplicate' %}
+                            <span class="badge bg-info-subtle text-info fs-9">Duplicate</span>
+                            {% else %}
+                            <span class="badge bg-danger-subtle text-danger fs-9">{{ img_res.status|title }}</span>
+                            {% endif %}
+                        </div>
+                        {% if img_res.roles %}
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for role in img_res.roles %}
+                            <span class="badge bg-light text-secondary border fs-9">{{ role }}</span>
+                            {% endfor %}
+                        </div>
+                        {% elif img_res.error %}
+                        <div class="text-danger fs-9">{{ img_res.error[:90] }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    {% for fname in analysis_result.image_filenames %}
+                    <div class="scan-photo-card">
+                        <a href="{{ url_for('main.uploaded_file', filename=fname) }}" target="_blank">
+                            <img src="{{ url_for('main.uploaded_file', filename=fname) }}" alt="Photo {{ loop.index }}">
+                        </a>
+                        <div class="fw-bold small text-dark">Photo {{ loop.index }}</div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 7. COLLAPSIBLE TECHNICAL DEBUG: RAW OCR TEXT (Never mixed into ingredient descriptions) -->
+        {% if extracted_text %}
+        <div class="mb-4 no-print">
+            <a href="#rawOcrCollapse" data-bs-toggle="collapse" class="text-muted fs-8 text-decoration-none">
+                <i class="bi bi-terminal me-1"></i>Technical Details: View Unified &amp; Per-Image OCR Text <i class="bi bi-chevron-down"></i>
+            </a>
+            <div class="collapse mt-2" id="rawOcrCollapse">
+                <div class="dashboard-card p-3 bg-light">
+                    <div class="small text-secondary mb-1">Unified aggregated label representation used for analysis:</div>
+                    <pre class="small text-dark mb-0 p-2 bg-white border rounded-2" style="white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow-y: auto;">{{ extracted_text }}</pre>
+                    {% if analysis_result.image_results %}
+                    <div class="mt-3">
+                        <div class="small fw-bold text-dark mb-1">Per-Image Raw OCR Traceability:</div>
+                        {% for img_res in analysis_result.image_results %}
+                        <div class="p-2 mb-2 bg-white border rounded-2">
+                            <div class="fs-9 fw-bold text-secondary mb-1">
+                                Photo {{ img_res.index }} ({{ img_res.filename }}) &mdash; Status: {{ img_res.status }}
+                            </div>
+                            <pre class="fs-9 text-dark mb-0" style="white-space: pre-wrap; word-break: break-word; max-height: 140px; overflow-y: auto;">{{ img_res.raw_text or img_res.error or 'No readable text extracted.' }}</pre>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if analysis_result.ocr_artifacts %}
+                    <div class="small text-muted mt-2">
+                        <strong>Filtered non-ingredient OCR fragments ({{ analysis_result.ocr_artifacts|length }}):</strong> {{ analysis_result.ocr_artifacts|join(', ') }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+      </div>
+    </main>
+</div>
+
+<!-- ======================================================================= -->
+<!-- MODAL: DETAILED INGREDIENT REPORT & REGULATORY CITATIONS                  -->
+<!-- ======================================================================= -->
+<div class="modal fade" id="ingredientsDetailModal" tabindex="-1" aria-labelledby="ingredientsDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content dashboard-modal">
+            <div class="modal-header border-0 pb-0 px-4 pt-4">
+                <div>
+                    <h4 class="modal-title fw-bold text-dark" id="ingredientsDetailModalLabel">
+                        <i class="bi bi-card-checklist text-primary me-2"></i>Complete Identified Ingredients Breakdown
+                    </h4>
+                    <p class="text-secondary small mb-0">
+                        Detailed safety evaluations, child suitability profiles, and citations across authoritative bodies.
+                    </p>
+                </div>
+                <button type="button" class="btn-close" data-bs-toggle="modal" data-bs-target="#ingredientsDetailModal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body px-4 py-3">
+                <div class="d-flex flex-column gap-3">
+                    {% for ing in analysis_result.detected_ingredients %}
+                    <div class="card border-0 rounded-4 p-3 p-md-4 shadow-sm bg-light">
+                        <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-2">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-1 fs-5">
+                                    {{ 'Unrecognized ingredient' if ing.is_unrecognized else (ing.matched_name or ing.display_name) }}
+                                </h5>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <!-- Classification badge -->
+                                    {% if ing.is_unrecognized %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary fs-8">
+                                        <i class="bi bi-question-circle me-1"></i>Unrecognized / Unverified
+                                    </span>
+                                    {% elif ing.ingredient_type == 'food' or (not ing.e_number and ing.category not in ['Artificial Sweetener', 'Food Coloring', 'Preservative', 'Antioxidant', 'Emulsifier']) %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success fs-8">
+                                        <i class="bi bi-egg-fried me-1"></i>Food Ingredient
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary fs-8">
+                                        <i class="bi bi-funnel me-1"></i>Food Additive
+                                    </span>
+                                    {% endif %}
+
+                                    {% if ing.e_number %}
+                                    <span class="badge bg-secondary text-white fs-8">{{ ing.e_number }}</span>
+                                    {% endif %}
+
+                                    <span class="badge bg-light text-secondary border fs-8">{{ ing.category }}</span>
+                                    {% if ing.raw_token and ing.raw_token.lower() != (ing.matched_name or '').lower() %}
+                                    <span class="badge bg-light text-muted border fs-8">Label: {{ ing.raw_token }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <span class="badge bg-{{ ing.safety_status_badge or 'secondary' }} fs-8 px-3 py-2 rounded-pill">
+                                {{ ing.safety_status or ing.safety_status_simple }}
+                            </span>
+                        </div>
+
+                        <!-- 2-3 Line Plain English Description -->
+                        <p class="text-dark small mb-3">
+                            {{ ing.short_description or ing.what_it_does }}
+                        </p>
+
+                        <!-- Key Details Grid -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <div class="p-2 bg-white rounded-3 border h-100 small">
+                                    <strong class="text-dark d-block mb-1"><i class="bi bi-heart-pulse text-success me-1"></i>Potential Benefits:</strong>
+                                    <span class="text-secondary">{{ ing.potential_benefits or 'Provides dietary energy and balanced flavor.' }}</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-2 bg-white rounded-3 border h-100 small">
+                                    <strong class="text-dark d-block mb-1"><i class="bi bi-exclamation-triangle text-warning me-1"></i>Possible Concerns:</strong>
+                                    <span class="text-secondary">{{ ing.possible_concerns or 'No significant concerns at normal dietary levels.' }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Child Suitability & Age Guidance -->
+                        <div class="p-3 bg-white rounded-3 border mb-2">
                             <div class="d-flex align-items-center justify-content-between mb-1">
-                                <strong class="text-dark small"><i class="bi bi-people-fill text-primary me-1"></i>Can Children Have This?</strong>
-                                <span class="badge bg-{{ ing.children_suitability_badge or 'primary' }} fs-9">
-                                    {{ ing.children_suitability_status or 'Generally suitable' }}
+                                <strong class="text-dark small"><i class="bi bi-people text-primary me-1"></i>Can Children Have This?</strong>
+                                <span class="badge bg-{{ ing.children_suitability_badge or 'success' }} fs-9">
+                                    {{ ing.children_suitability_status }}
                                 </span>
                             </div>
-                            <span class="small text-secondary d-block mb-1">
-                                {{ ing.children_guidance or ing.child_concerns or 'Wholesome everyday food component suitable for children in balanced portions.' }}
-                            </span>
-                            <div class="small fw-semibold text-dark mt-1">
-                                <i class="bi bi-info-circle me-1 text-primary"></i>Age Guidance:
-                                <span class="fw-normal text-secondary">{{ ing.age_guidance_text or ing.age_considerations or 'No specific minimum age established from the available information.' }}</span>
-                            </div>
+                            <p class="text-secondary small mb-1">{{ ing.children_guidance }}</p>
+                            <small class="text-muted d-block"><strong>Age Guidance:</strong> {{ ing.age_guidance_text }}</small>
                             {% if ing.choking_hazard %}
-                            <div class="small text-danger fw-semibold mt-1">
-                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Choking Hazard: <span class="fw-normal text-dark">{{ ing.choking_hazard_note }}</span>
+                            <div class="alert alert-danger p-2 mt-2 mb-0 fs-9">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ ing.choking_hazard_note or 'Whole nuts are a choking risk under 5 years.' }}
                             </div>
                             {% endif %}
                         </div>
-                    </div>
-                </div>
 
-                <!-- Allergen Banner on Card (if major allergen) -->
-                {% if ing.allergen_tag or ing.allergen_type %}
-                <div class="p-2 px-3 bg-warning bg-opacity-10 border border-warning rounded-3 small mb-2 d-flex align-items-center gap-2">
-                    <i class="bi bi-exclamation-triangle-fill text-warning"></i>
-                    <span class="text-dark"><strong>Major Allergen:</strong> {{ (ing.allergen_tag or ing.allergen_type)|capitalize }}. Wholesome food for non-allergic individuals; avoid if you have a diagnosed allergy.</span>
-                </div>
-                {% endif %}
-
-                <!-- Expandable "Read more" Details Drawer -->
-                <div class="mt-2 text-end">
-                    <button class="btn btn-link btn-sm text-decoration-none p-0 text-primary small" type="button" 
-                            data-bs-toggle="collapse" data-bs-target="#detailsCollapse_{{ loop.index }}" 
-                            aria-expanded="false" aria-controls="detailsCollapse_{{ loop.index }}">
-                        <i class="bi bi-chevron-down me-1"></i>Read full regulatory sources & details
-                    </button>
-                </div>
-
-                <div class="collapse mt-3" id="detailsCollapse_{{ loop.index }}">
-                    <div class="p-3 bg-light rounded-3 border">
-                        <div class="row g-3 small">
-                            <div class="col-md-6">
-                                <strong class="text-dark d-block mb-1"><i class="bi bi-gear-fill me-1 text-secondary"></i>Culinary Purpose / Function:</strong>
-                                <span class="text-secondary">{{ ing.why_used or ing.what_it_does or ing.purpose }}</span>
-                            </div>
-                            <div class="col-md-6">
-                                <strong class="text-dark d-block mb-1"><i class="bi bi-basket-fill me-1 text-success"></i>Common Food Uses:</strong>
-                                <span class="text-secondary">{{ ing.common_uses or 'Home cooking, packaged savory snacks, and baked goods.' }}</span>
-                            </div>
-                            <div class="col-md-6">
-                                <strong class="text-dark d-block mb-1"><i class="bi bi-calendar-heart text-success me-1"></i>Regular Consumption Note:</strong>
-                                <span class="text-secondary">{{ ing.regular_consumption_note }}</span>
-                            </div>
-                            <div class="col-md-6">
-                                <strong class="text-dark d-block mb-1"><i class="bi bi-bookmark-check text-info me-1"></i>Authoritative Regulatory Sources:</strong>
-                                <span class="text-secondary">{{ ing.sources | join(', ') if ing.sources else 'FSSAI / Codex Alimentarius / ICMR-NIN' }}</span>
-                            </div>
+                        <!-- Authoritative Sources -->
+                        <div class="text-muted fs-9 mt-1">
+                            <strong>Regulatory Authorities:</strong> FSSAI, Codex Alimentarius, AAP, EFSA, WHO, US FDA.
                         </div>
                     </div>
+                    {% endfor %}
                 </div>
             </div>
-            {% endfor %}
-        </div>
-    </div>
 
-    <!-- 5. Navigation & User Actions Bar (Section 11) -->
-    <div class="card border-0 shadow-sm rounded-4 p-4 text-center bg-white mt-4">
-        <h5 class="fw-bold text-dark mb-2">What would you like to do next?</h5>
-        <p class="text-secondary small mb-4">You can scan another food product, revisit your saved scan history, or print this analysis for your records.</p>
-        <div class="d-flex flex-wrap gap-3 justify-content-center">
-            <a href="{{ url_for('main.scan') }}" class="btn btn-success px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2">
-                <i class="bi bi-camera-fill"></i>Scan Another Product
-            </a>
-            <a href="{{ url_for('main.history') }}" class="btn btn-outline-primary px-4 py-2 fw-semibold d-flex align-items-center gap-2">
-                <i class="bi bi-clock-history"></i>View Scan History
-            </a>
-            <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary px-4 py-2 fw-semibold d-flex align-items-center gap-2">
-                <i class="bi bi-house-door"></i>Back to Dashboard
-            </a>
-            <button onclick="window.print()" class="btn btn-outline-dark px-4 py-2 fw-semibold d-flex align-items-center gap-2">
-                <i class="bi bi-printer"></i>Print Results
-            </button>
+            <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
         </div>
     </div>
 </div>
+
+<!-- ======================================================================= -->
+<!-- MODAL: ALTERNATIVE PRODUCT FULL DETAILS & COMPARISON                    -->
+<!-- ======================================================================= -->
+<div class="modal fade" id="alternativeDetailModal" tabindex="-1" aria-labelledby="alternativeDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content dashboard-modal">
+            <div class="modal-header border-0 pb-0 px-4 pt-4">
+                <div>
+                    <h4 class="modal-title fw-bold text-dark" id="alternativeDetailModalLabel">Alternative Product Details</h4>
+                    <p class="text-secondary small mb-0" id="altModalSubtitle"></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="altModalBody">
+                <div class="text-center py-4 text-secondary small">Loading product details...</div>
+            </div>
+            <div class="modal-footer border-0 pt-0 px-4 pb-4 justify-content-between">
+                <a href="#" id="altModalSourceLink" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary rounded-pill btn-sm d-none">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>View on Open Food Facts
+                </a>
+                <button type="button" class="btn btn-dark rounded-pill px-4" data-bs-dismiss="modal">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Recommendations
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script id="initialRecommendationsData" type="application/json">{{ (initial_recommendations or {})|tojson }}</script>
 {% endblock %}

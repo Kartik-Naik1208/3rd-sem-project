@@ -98,6 +98,16 @@ def create_tables(app=None):
                 alter_statements.append("ALTER TABLE ingredients ADD COLUMN source_attribution VARCHAR(255) DEFAULT 'FSSAI / Codex Alimentarius / ICMR-NIN'")
             if 'is_approved' not in columns:
                 alter_statements.append("ALTER TABLE ingredients ADD COLUMN is_approved BOOLEAN DEFAULT 1 NOT NULL")
+            if 'scientific_name' not in columns:
+                alter_statements.append("ALTER TABLE ingredients ADD COLUMN scientific_name VARCHAR(150)")
+            if 'external_source' not in columns:
+                alter_statements.append("ALTER TABLE ingredients ADD COLUMN external_source VARCHAR(120)")
+            if 'external_id' not in columns:
+                alter_statements.append("ALTER TABLE ingredients ADD COLUMN external_id VARCHAR(120)")
+            if 'retrieved_at' not in columns:
+                alter_statements.append("ALTER TABLE ingredients ADD COLUMN retrieved_at DATETIME")
+            if 'verification_status' not in columns:
+                alter_statements.append("ALTER TABLE ingredients ADD COLUMN verification_status VARCHAR(40) DEFAULT 'verified'")
 
             for stmt in alter_statements:
                 with db.engine.connect() as conn:
@@ -384,6 +394,300 @@ def load_food_ingredients_from_csv(csv_path=None, app=None):
             db.session.remove()
 
 
+def _seed_supplementary_staples_and_aliases(app=None):
+    """Idempotently seed common packaged dried fruits, nuts, seeds, cocoa solids, and normalized IngredientAlias rows."""
+    import re
+    from app.models.ingredient import IngredientAlias
+
+    application = get_app(app)
+
+    staples = [
+        {
+            'name': 'Raisin',
+            'aliases': 'raisins, dried grapes, sultanas, currants, kishmish, Vitis vinifera',
+            'scientific_name': 'Vitis vinifera',
+            'category': 'Fruit',
+            'safety_level': 'Safe',
+            'health_effects': 'Natural dried fruit providing dietary fibre, potassium, and concentrated natural sugars.',
+            'allergen_tag': '',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Sun-dried or dehydrated grapes used as a naturally sweet whole-food fruit ingredient.',
+            'why_used': 'Adds natural sweetness, chewiness, and fruit texture without refined sugar.',
+            'common_uses': 'Muesli, granola, trail mix, biscuits, cakes, and snack bars.',
+            'child_considerations': 'Whole raisins may be a choking risk for infants/toddlers under 4 years unless finely chopped or softened.',
+            'regular_consumption': 'Nutritious in moderate portions; high in natural sugars so rinse teeth after snacking.',
+            'source_attribution': 'USDA FoodData Central / ICMR-NIN',
+        },
+        {
+            'name': 'Almond',
+            'aliases': 'almonds, badam, roasted almonds, almond meal, Prunus dulcis',
+            'scientific_name': 'Prunus dulcis',
+            'category': 'Tree Nut',
+            'safety_level': 'Safe',
+            'health_effects': 'Rich in vitamin E, monounsaturated fats, protein, and fibre; major tree nut allergen.',
+            'allergen_tag': 'tree_nuts',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Edible tree nut kernel rich in healthy fats, protein, and micronutrients.',
+            'why_used': 'Provides crunch, nutrition, and nutty richness.',
+            'common_uses': 'Granola, chocolates, snack bars, baked goods, and nut milks.',
+            'child_considerations': 'Whole nuts are a choking hazard for children under 5; serve finely ground or as smooth nut butter if not allergic.',
+            'regular_consumption': 'Healthy daily food for non-allergic individuals in moderation.',
+            'source_attribution': 'FSSAI / USDA FoodData Central / AAP',
+        },
+        {
+            'name': 'Cashew',
+            'aliases': 'cashews, cashew nut, cashew nuts, kaju, Anacardium occidentale',
+            'scientific_name': 'Anacardium occidentale',
+            'category': 'Tree Nut',
+            'safety_level': 'Safe',
+            'health_effects': 'Source of unsaturated fats, copper, magnesium, and protein; major tree nut allergen.',
+            'allergen_tag': 'tree_nuts',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Creamy kidney-shaped tree nut seed.',
+            'why_used': 'Adds creamy texture, crunch, and plant protein.',
+            'common_uses': 'Trail mixes, biscuits, sweets, curries, and snacks.',
+            'child_considerations': 'Whole cashews are a choking hazard under 5 years; use smooth paste if age-appropriate.',
+            'regular_consumption': 'Wholesome in moderate portions for non-allergic people.',
+            'source_attribution': 'FSSAI / USDA FoodData Central',
+        },
+        {
+            'name': 'Walnut',
+            'aliases': 'walnuts, akhrot, Juglans regia',
+            'scientific_name': 'Juglans regia',
+            'category': 'Tree Nut',
+            'safety_level': 'Safe',
+            'health_effects': 'Rich in plant omega-3 (ALA) fatty acids; major tree nut allergen.',
+            'allergen_tag': 'tree_nuts',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Nutrient-dense tree nut rich in omega-3 fatty acids.',
+            'why_used': 'Adds crunch and healthy fats to cereals and baked goods.',
+            'common_uses': 'Cereals, brownies, breads, and snack mixes.',
+            'child_considerations': 'Choking hazard if served whole to children under 5 years.',
+            'regular_consumption': 'Beneficial whole food in moderate portions.',
+            'source_attribution': 'USDA FoodData Central / AAP',
+        },
+        {
+            'name': 'Pistachio',
+            'aliases': 'pistachios, pista, Pistacia vera',
+            'scientific_name': 'Pistacia vera',
+            'category': 'Tree Nut',
+            'safety_level': 'Safe',
+            'health_effects': 'Contains fibre, potassium, and protein; tree nut allergen.',
+            'allergen_tag': 'tree_nuts',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Green tree nut kernel commonly used in snacks and desserts.',
+            'why_used': 'Provides colour, crunch, and nutty flavour.',
+            'common_uses': 'Sweets, ice creams, trail mixes, and baked snacks.',
+            'child_considerations': 'Whole nuts are a choking risk under 5 years.',
+            'regular_consumption': 'Suitable in moderation if no tree nut allergy.',
+            'source_attribution': 'USDA FoodData Central / FSSAI',
+        },
+        {
+            'name': 'Date',
+            'aliases': 'dates, date paste, date syrup, khajoor, Phoenix dactylifera',
+            'scientific_name': 'Phoenix dactylifera',
+            'category': 'Fruit',
+            'safety_level': 'Safe',
+            'health_effects': 'Concentrated natural fruit sugar with potassium and dietary fibre.',
+            'allergen_tag': '',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Sweet dried palm fruit.',
+            'why_used': 'Acts as a natural binder and sweetener in bars and cereals.',
+            'common_uses': 'Energy bars, muesli, and healthy snacks.',
+            'child_considerations': 'Ensure pitted and finely chopped for young children.',
+            'regular_consumption': 'Good alternative to refined sugar when eaten in moderation.',
+            'source_attribution': 'ICMR-NIN / USDA FoodData Central',
+        },
+        {
+            'name': 'Pumpkin Seed',
+            'aliases': 'pumpkin seeds, pepitas, kaddu beej, Cucurbita pepo',
+            'scientific_name': 'Cucurbita pepo',
+            'category': 'Seed',
+            'safety_level': 'Safe',
+            'health_effects': 'Rich in zinc, magnesium, iron, and plant protein.',
+            'allergen_tag': '',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Edible green seed harvested from pumpkins.',
+            'why_used': 'Adds crunch, protein, and minerals.',
+            'common_uses': 'Granola, multigrain breads, trail mixes, and seed bars.',
+            'child_considerations': 'Whole seeds should be finely ground for toddlers under 4 years.',
+            'regular_consumption': 'Nutrient-dense seed suitable for regular diets.',
+            'source_attribution': 'USDA FoodData Central',
+        },
+        {
+            'name': 'Sunflower Seed',
+            'aliases': 'sunflower seeds, surajmukhi beej, Helianthus annuus',
+            'scientific_name': 'Helianthus annuus',
+            'category': 'Seed',
+            'safety_level': 'Safe',
+            'health_effects': 'Source of vitamin E, selenium, and healthy unsaturated fats.',
+            'allergen_tag': '',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Edible seed of the sunflower plant.',
+            'why_used': 'Provides nutty crunch and vitamin E.',
+            'common_uses': 'Multigrain breads, cereals, and snack mixes.',
+            'child_considerations': 'Serve ground or in butter form for toddlers under 4 years.',
+            'regular_consumption': 'Wholesome in moderate amounts.',
+            'source_attribution': 'USDA FoodData Central',
+        },
+        {
+            'name': 'Flaxseed',
+            'aliases': 'flaxseeds, flax seed, linseed, alsi, Linum usitatissimum',
+            'scientific_name': 'Linum usitatissimum',
+            'category': 'Seed',
+            'safety_level': 'Safe',
+            'health_effects': 'High in dietary fibre, lignans, and plant omega-3 fatty acids.',
+            'allergen_tag': '',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Nutrient-rich oilseed high in soluble fibre and ALA omega-3.',
+            'why_used': 'Boosts fibre and binding in cereals and baked items.',
+            'common_uses': 'Multigrain breads, crackers, granola, and bars.',
+            'child_considerations': 'Best consumed ground for digestibility in young children.',
+            'regular_consumption': 'Beneficial in small daily servings with adequate water.',
+            'source_attribution': 'USDA FoodData Central / ICMR-NIN',
+        },
+        {
+            'name': 'Chia Seed',
+            'aliases': 'chia seeds, Salvia hispanica',
+            'scientific_name': 'Salvia hispanica',
+            'category': 'Seed',
+            'safety_level': 'Safe',
+            'health_effects': 'Rich in soluble fibre, calcium, and plant omega-3.',
+            'allergen_tag': '',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Tiny hydrophilic edible seed.',
+            'why_used': 'Adds fibre, omega-3 fats, and thickening properties.',
+            'common_uses': 'Granola, yogurts, crackers, and smoothies.',
+            'child_considerations': 'Should be soaked or mixed into moist foods for young children.',
+            'regular_consumption': 'Healthy fibre source when hydrated properly.',
+            'source_attribution': 'USDA FoodData Central',
+        },
+        {
+            'name': 'Cranberry',
+            'aliases': 'cranberries, dried cranberries, sweetened dried cranberries, Vaccinium macrocarpon',
+            'scientific_name': 'Vaccinium macrocarpon',
+            'category': 'Fruit',
+            'safety_level': 'Safe',
+            'health_effects': 'Provides antioxidants; dried commercial versions often include added sugar.',
+            'allergen_tag': '',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Tart red berry often dried for cereals and trail mixes.',
+            'why_used': 'Adds fruity tartness and colour.',
+            'common_uses': 'Muesli, trail mixes, cookies, and granola.',
+            'child_considerations': 'Chop finely for toddlers; check total sugar if sweetened.',
+            'regular_consumption': 'Suitable in moderation.',
+            'source_attribution': 'USDA FoodData Central',
+        },
+        {
+            'name': 'Cocoa Butter',
+            'aliases': 'cacao butter, theobroma oil',
+            'scientific_name': 'Theobroma cacao',
+            'category': 'Fat / Confectionery',
+            'safety_level': 'Safe',
+            'health_effects': 'Natural fat pressed from cocoa beans; contains saturated and monounsaturated fats.',
+            'allergen_tag': '',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Edible vegetable fat extracted from roasted cocoa beans.',
+            'why_used': 'Gives chocolate its smooth melt-in-the-mouth texture.',
+            'common_uses': 'Chocolate bars, chocolate chips, and confectionery coatings.',
+            'child_considerations': 'Limit chocolate confectionery in children under 2 due to added sugars and trace stimulants.',
+            'regular_consumption': 'Consume chocolate products in moderation.',
+            'source_attribution': 'Codex Alimentarius / FSSAI',
+        },
+        {
+            'name': 'Cocoa Solids',
+            'aliases': 'cocoa mass, cocoa liquor, cocoa powder, cacao solids, chocolate liquor',
+            'scientific_name': 'Theobroma cacao',
+            'category': 'Confectionery',
+            'safety_level': 'Safe',
+            'health_effects': 'Rich in polyphenols and trace caffeine/theobromine.',
+            'allergen_tag': '',
+            'diet_flags': 'vegan,vegetarian',
+            'ingredient_type': 'food',
+            'what_is_it': 'Ground roasted cocoa bean nibs without added dairy or sugar.',
+            'why_used': 'Provides authentic chocolate flavour and colour.',
+            'common_uses': 'Dark chocolate, biscuits, cereals, and cocoa drinks.',
+            'child_considerations': 'Avoid or limit caffeinated cocoa products for children under 2 years.',
+            'regular_consumption': 'Moderate consumption is generally reasonable.',
+            'source_attribution': 'Codex Alimentarius / EFSA',
+        },
+    ]
+
+    with application.app_context():
+      try:
+        for st in staples:
+            existing = Ingredient.query.filter(db.func.lower(Ingredient.name) == st['name'].lower()).first()
+            if not existing:
+                existing = Ingredient(
+                    name=st['name'],
+                    aliases=st['aliases'],
+                    scientific_name=st['scientific_name'],
+                    category=st['category'],
+                    safety_level=st['safety_level'],
+                    safety_rating=st['safety_level'],
+                    health_effects=st['health_effects'],
+                    banned_status=False,
+                    allergen_tag=st['allergen_tag'],
+                    diet_flags=st['diet_flags'],
+                    ingredient_type=st['ingredient_type'],
+                    what_is_it=st['what_is_it'],
+                    why_used=st['why_used'],
+                    common_uses=st['common_uses'],
+                    child_considerations=st['child_considerations'],
+                    regular_consumption=st['regular_consumption'],
+                    source_attribution=st['source_attribution'],
+                    verification_status='verified',
+                    is_approved=True,
+                )
+                db.session.add(existing)
+                db.session.flush()
+
+        # Sync IngredientAlias table cleanly from all Ingredient.aliases and scientific_name
+        existing_alias_norms = {
+            row[0] for row in db.session.query(IngredientAlias.alias_normalized).all()
+        }
+        all_ings = Ingredient.query.all()
+        for ing in all_ings:
+            candidates = []
+            if ing.aliases:
+                for a in str(ing.aliases).split(','):
+                    a_s = a.strip()
+                    if a_s:
+                        candidates.append((a_s, 'synonym'))
+            if ing.scientific_name:
+                candidates.append((ing.scientific_name.strip(), 'scientific'))
+            if ing.e_number:
+                candidates.append((ing.e_number.strip(), 'code'))
+
+            for raw_alias, a_type in candidates:
+                norm_a = re.sub(r'\s+', ' ', re.sub(r'[^\w\s]', ' ', raw_alias.lower())).strip()
+                if not norm_a or len(norm_a) < 2 or norm_a in existing_alias_norms:
+                    continue
+                existing_alias_norms.add(norm_a)
+                db.session.add(IngredientAlias(
+                    ingredient_id=ing.id,
+                    alias_name=raw_alias[:155],
+                    alias_normalized=norm_a[:155],
+                    alias_type=a_type,
+                    source=ing.source_attribution or 'IngredientIQ Catalog',
+                ))
+        db.session.commit()
+      except Exception:
+        db.session.rollback()
+
+
 def load_all_ingredients(app=None):
     """
     Loads base ingredients from data/ingredients.csv and expanded food ingredients
@@ -393,6 +697,7 @@ def load_all_ingredients(app=None):
     c2 = 0
     if DEFAULT_FOOD_CSV_PATH.exists():
         c2 = load_food_ingredients_from_csv(app=app)
+    _seed_supplementary_staples_and_aliases(app=app)
     return c1 + c2
 
 
